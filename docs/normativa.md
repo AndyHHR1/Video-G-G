@@ -93,10 +93,10 @@ universidad privada para este tipo de sistema. En este proyecto son
 | Norma | Qué es | Evidencia en el proyecto |
 |---|---|---|
 | **IEEE 830-1998** (sucedida por **ISO/IEC/IEEE 29148**) | Especificación de requisitos de software | `docs/Caso.md` y la ERS `docs/informe/ERS IEEE 830 - Sistema de prevención de caídas en escaleras.docx` (39 requisitos). |
-| **ISO/IEC 25010:2023** | Modelo de calidad del producto (9 características) | Cada requisito trazado a una característica (Apéndice C del informe; §10 del README). Modularidad (RQNF20) → capas del backend. |
-| **ISO/IEC 25000 (SQuaRE)** | Marco general de calidad | Pruebas automáticas (`tests/`), diagnóstico (`tools/check_env.py`). |
-| **ISO/IEC 42001:2023** | Sistema de gestión de IA (AIMS) | Modelo versionado y verificado por SHA-256; registro de cada alerta (`alertas.jsonl`); decisiones de diseño documentadas (`docs/decisiones.md`); supervisión humana. |
-| **ISO/IEC 23894:2023** | Gestión del riesgo en IA | Análisis de falsos positivos/negativos (umbrales, confirmación temporal de caídas, estado «REVISAR»). |
+| **ISO/IEC 25010:2023** | Modelo de calidad del producto (9 características) | Cada requisito trazado a una característica (Apéndice B del informe; §10 del README). Modularidad (RQNF20) → capas del backend. |
+| **ISO/IEC 25000 (SQuaRE)** | Marco general de calidad | Pruebas automáticas (`tests/`, también en GitHub en cada cambio), diagnóstico (`tools/check_env.py`). |
+| **ISO/IEC 42001:2023** | Sistema de gestión de IA (AIMS) | Modelos versionados y verificados por SHA-256, con sus métricas de entrenamiento (`models/detector/*.metrics.json`); registro de cada alerta (`alertas.jsonl`); decisiones de diseño documentadas (`docs/decisiones.md`); supervisión humana. |
+| **ISO/IEC 23894:2023** | Gestión del riesgo en IA | Análisis de falsos positivos/negativos (umbrales, confirmación temporal de caídas, estado «REVISAR», seguro del esqueleto que corrige al modelo, zona que descarta a quien no está en la escalera). |
 | **ISO/IEC 22989:2022** | Conceptos y terminología de IA | Glosario del informe. |
 | **ISO/IEC TR 24028:2020** | Confiabilidad de la IA | Aumentos de iluminación en el entrenamiento (RQNF12), estado DEGRADADO explícito ante fallos (RQNF26). |
 | **ISO/IEC 27001:2022** | Seguridad de la información | Token de acceso fuera del código, protección contra *path traversal*, evidencias fuera del repositorio. |

@@ -63,8 +63,11 @@ repositorio aparte (ver `data/README.md`):
 scripts/get_dataset.sh          # -> ./stairs_fallhuman
 ```
 
-Se ejecutan desde la raíz del repositorio, con el venv activo:
+Se ejecutan desde la raíz del repositorio, con el venv activo. Los pesos v3 y
+v4 ya no están en esta rama (siguen en `expo` y en el release
+`v1.2.0-escaleras-v4`), así que para evaluarlos hay que traerlos de allí:
 
 ```bash
-python training/evaluate.py --weights models/detector/escaleras_s7_v4.pt
+git show expo:models/detector/escaleras_s7_v4.pt > /tmp/escaleras_s7_v4.pt
+python training/evaluate.py --weights /tmp/escaleras_s7_v4.pt
 ```

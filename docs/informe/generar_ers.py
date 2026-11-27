@@ -415,24 +415,36 @@ _r("RQF02", name="Detección automatizada de categorías de riesgo", iso=f"{ISO_
    desc="El sistema debe detectar en tiempo real cuatro categorías de riesgo: (1) obstáculos en "
         "los escalones, (2) no uso del pasamanos, (3) distracción (celular o lectura) y (4) caída "
         "activa o pérdida de equilibrio.",
-   impl="(1) YOLOv8s COCO: mochila, bolso, maleta, botella, libro, paraguas → obstáculo ALTO. "
-        "(2) MediaPipe Pose: ninguna muñeca a la altura de la barandilla y brazo separado del "
-        "tronco → MEDIO. (3) Mano junto a la cara con cabeza inclinada, o celular a menos de 0,14 "
-        "del rostro → MEDIO. (4) Modelo propio S7 v4 (persona caída / desequilibrio), señal de "
-        "tambaleo y, desde esta etapa, esqueletos YOLOv8s-Pose de todas las personas: ángulo del "
-        "tronco, velocidad y aceleración de cadera y cabeza y centro de masa frente a los pies; "
-        "alerta «desequilibrio_pose» con ≥ 2 criterios sostenidos 0,25 s (umbrales en "
-        "configs/app.yaml → skeleton.balance).",
-   estado="Cumple", evid="tests/test_skeleton.py (caída detectada a ~0,33 s; bajar deprisa no alerta); "
-        "las reglas de pasamanos y distracción están calibradas con pocas escenas.")
+   impl="(1) YOLOv8s COCO: mochila, bolso, maleta, botella, libro, paraguas → obstáculo MEDIO "
+        "(riesgo a vigilar; el rojo queda para caídas y desequilibrio); con la zona dibujada en "
+        "el panel solo cuentan los objetos dentro de la escalera. (2) y (3) Reglas sobre el "
+        "esqueleto YOLOv8s-Pose de cada persona, en torsos: sin pasamanos si ninguna mano queda a "
+        "≤ 0,45 torsos de la línea del pasamanos dibujada (o, sin dibujarla, si ninguna mano se "
+        "separa del cuerpo a la altura de la cintura); distracción si una muñeca está a ≤ 0,6 "
+        "torsos de la nariz con el brazo levantado o un celular a ≤ 1,2 torsos → MEDIO. "
+        "(4) Clasificador de postura del Modelo v5 sobre el recorte de cada persona, seguro por "
+        "reglas del esqueleto (manos a la altura de los pies, cabeza a la de la cadera, cuerpo "
+        "tendido) y monitor de equilibrio: ángulo del tronco, velocidad y aceleración de cadera "
+        "y cabeza y centro de masa frente a los pies; alerta «desequilibrio_pose» con ≥ 2 "
+        "criterios sostenidos 0,25 s (configs/app.yaml → skeleton.balance y skeleton.postura).",
+   estado="Cumple", evid="tests/test_skeleton.py (caída detectada a ~0,33 s; bajar deprisa no alerta), "
+        "tests/test_posture_rules.py y tests/test_zone.py. Con peatones de MOT15, pasar de "
+        "MediaPipe Pose al esqueleto de cada persona bajó las caídas falsas de 192 a 25 y los "
+        "desequilibrios falsos de 76 a 0. Las reglas de pasamanos y distracción están "
+        "calibradas con pocas escenas.")
 _r("RQF03", name="Discriminación entre uso seguro y condición de riesgo", iso=f"{ISO_AF} > Corrección Funcional",
    sub="3.2.2 Análisis de Visión por Computadora e Inferencia",
    desc="El sistema debe diferenciar el tránsito seguro (postura erguida, sujeción del "
         "pasamanos) de las conductas de riesgo.",
    impl="Cada persona recibe BAJO (erguida), MEDIO (postura no ergonómica, sin pasamanos, "
-        "distracción) o ALTO (caída, desequilibrio, obstáculo) y la escena un veredicto global. "
-        "La geometría de pose prevalece sobre el recorte (medido: de pie 64 % frente a 31 %).",
-   estado="Cumple", evid="Veredicto visible en el panel; tests/test_units.py (geometría de pose).")
+        "distracción) o ALTO (caída, desequilibrio) y la escena un veredicto global; un objeto "
+        "en la escalera eleva la escena a MEDIO. El clasificador de postura del Modelo v5 "
+        "(caído / sentado / erguido) y el seguro por reglas del esqueleto se corrigen entre sí: "
+        "si el esqueleto ve una caída que el modelo no, gana el esqueleto; si el modelo ve una "
+        "caída y el esqueleto está claramente de pie, no hay alerta. Con la zona dibujada, las "
+        "personas fuera de la escalera no generan riesgo.",
+   estado="Cumple", evid="Veredicto visible en el panel; tests/test_posture_rules.py (reglas y "
+        "fusión con el modelo); postura v5 en test: recall de erguido 99 %.")
 _r("RQF04", name="Filtrado por umbrales de confianza configurables", iso=f"{ISO_AF} > Corrección Funcional",
    sub="3.2.2 Análisis de Visión por Computadora e Inferencia",
    desc="El sistema debe descartar detecciones de baja certeza mediante umbrales configurables "
@@ -480,7 +492,9 @@ _r("RQF08", name="Despliegue de datos en el panel de supervisión", iso=f"{ISO_A
         "hora, categoría e identidad) para su revisión por el personal de seguridad.",
    impl="Panel web: pestañas «Cámara en vivo», «Audio», «Imagen» y «Clases»; lista de alertas "
         "con miniatura, descarga ZIP y borrado individual, por selección o total; tabla de "
-        "esqueletos por persona; refresco cada 3 s.",
+        "esqueletos por persona; refresco cada 3 s. En la cámara: barra «Sensibilidad», "
+        "«Configurar zona» (escalera y pasamanos), mejora de calidad, cuadros y esqueletos "
+        "intermitentes (o fijos) y sonido de alertas, en tres grupos de controles.",
    estado="Cumple", evid="Recorrido del panel con cámara simulada (Figuras 2 a 6).")
 # --- ampliación de alcance (etapa de avance) ------------------------------
 _r("RQF09", name="Detección acústica de riesgos en la escalera", prio="Media",
@@ -511,8 +525,9 @@ _r("RQF11", name="Parada ordenada del sistema", prio="Media",
    iso="Fiabilidad > Recuperabilidad", sub="3.2.5 Operación del Sistema",
    desc="Ampliación solicitada por el cliente. El sistema debe ofrecer una función interna para "
         "detenerse de forma ordenada, liberando cámara, micrófono, modelos y servidor.",
-   impl="backend/services/lifecycle.py: botón «Detener sistema», POST /api/system/stop, "
-        "python -m backend --stop o Ctrl+C. Deja de aceptar trabajo (HTTP 503), cierra el audio, "
+   impl="backend/services/lifecycle.py: botón «Detener sistema» (con un diálogo de "
+        "confirmación que explica que mientras tanto no se vigila la escalera), POST "
+        "/api/system/stop, python -m backend --stop o Ctrl+C. Deja de aceptar trabajo (HTTP 503), cierra el audio, "
         "libera los modelos de imagen, detiene la mejora en vivo y la inferencia (vacía la memoria "
         "de la GPU) y apaga el servidor. Sin token, solo se acepta desde el propio equipo.",
    estado="Cumple", evid="tests/test_units.py (LifecycleTest) y test_integracion_panel.py (parada con audio activo).")
@@ -521,26 +536,31 @@ _r("RQNF01", name="Tasa de procesamiento de video en tiempo real", aplica="RQF01
    iso="Eficiencia de Desempeño > Comportamiento Temporal", sub="3.3 Requisitos de Rendimiento",
    desc="El sistema debe procesar el video a una tasa mínima sostenida de 30 fotogramas por segundo.",
    impl="Inferencia asíncrona en un único hilo CUDA: el navegador muestra el video a su ritmo y "
-        "dibuja las cajas sobre el fotograma que se analizó (frame_id). Etapas con cadencias "
-        "coprimas (pose 8, personas 6, escalera 13, obstáculos 11, clasificación 6, esqueletos 2).",
-   estado="No cumple con varias personas",
-   evid="Medido en RTX 5070 Laptop con 4 personas a 960×540: motor completo 23 fps (p50 41 ms, "
-        "p95 69 ms); la vista en vivo se mantiene a 27-28 fps. El cuello de botella es la "
-        "clasificación por recorte (22 ms), que se repite por cada persona.")
+        "dibuja las cajas sobre el fotograma que se analizó (frame_id). Cada etapa tiene su "
+        "cadencia (personas 6, esqueletos 2 —3 en GTX 1650—, escalera 13, obstáculos 11) y un "
+        "planificador ejecuta como mucho una etapa pesada por fotograma. La postura de todas "
+        "las personas se clasifica en un solo lote.",
+   estado="Cumple con GPU",
+   evid="GTX 1650 física (perfil baja_vram, 4 personas): motor completo 40,6 fps (media 24,6 ms, "
+        "p95 66,3 ms). RTX 5070 Laptop con 15-20 personas: 34,8 fps. Sin GPU, 9 a 19 fps según "
+        "el procesador; la vista en vivo no se frena porque el análisis es asíncrono.")
 _r("RQNF02", name="Latencia en la emisión de alertas", aplica="RQF06, RQF07",
    iso="Eficiencia de Desempeño > Comportamiento Temporal", sub="3.3 Requisitos de Rendimiento",
    desc="La alerta debe mostrarse en el panel en menos de 500 ms tras confirmarse su persistencia.",
    impl="La alerta se registra en el mismo fotograma en que se confirma; el panel consulta "
         "/api/alerts cada 3 s y el estado del riesgo llega en cada respuesta de /api/frame.",
    estado="Cumple en el análisis; el refresco de la lista es de 3 s",
-   evid="/api/frame responde en 3 ms (p50) y el motor tarda 69 ms (p95). La lista de alertas se "
-        "actualiza por consulta periódica, no por envío inmediato.")
+   evid="/api/frame responde en 3-5 ms (p50) y el motor tarda 66 ms (p95) en una GTX 1650. La "
+        "lista de alertas se actualiza por consulta periódica, no por envío inmediato; el aviso "
+        "sonoro del navegador suena en cuanto llega la alerta.")
 _r("RQNF03", name="Memoria de video (VRAM) para el procesamiento", aplica="RQF01, RQF02, RQF05",
    iso="Eficiencia de Desempeño > Utilización de Recursos", sub="3.4 Restricciones de Diseño",
    desc="El sistema debe ejecutar la inferencia con aceleración por GPU NVIDIA (requisito "
         "original: 6 GB de VRAM), con alternativa en CPU.",
-   impl="PyTorch 2.11 + CUDA 12.8 (kernels desde sm_75). Alternativa en CPU con --device cpu.",
-   estado="Supera", evid="Pico medido con todo activo: 0,36 GB de VRAM (ver RQNF28).")
+   impl="PyTorch 2.11 + CUDA 12.8 (kernels desde sm_75). Sin GPU, perfil «cpu» automático: "
+        "YOLOv8n-Pose y modelos exportados a OpenVINO (el COCO en INT8).",
+   estado="Supera", evid="Pico medido del motor en una GTX 1650: 0,22 GB de VRAM (ver RQNF28). "
+        "Funciona también sin GPU.")
 _r("RQNF04", name="Capacidad de procesamiento de un flujo continuo", aplica="RQF01",
    iso="Eficiencia de Desempeño > Capacidad", sub="3.3 Requisitos de Rendimiento",
    desc="El sistema debe ingerir y procesar de forma ininterrumpida un flujo continuo de video.",
@@ -567,8 +587,11 @@ _r("RQNF07", name="Aprendizabilidad de la interfaz", aplica="RQF08",
 _r("RQNF08", name="Protección visual frente a errores de interpretación", aplica="RQF08",
    iso="Capacidad de Interacción > Protección frente a Errores de Usuario", sub="3.1.1 Interfaces de Usuario",
    desc="La interfaz debe diferenciar con alto contraste el estado normal del de alerta.",
-   impl="Verde (BAJO), naranja (MEDIO) y rojo (ALTO) en cajas, esqueletos y paneles; franja roja "
-        "de alerta acústica visible en cualquier pestaña.", estado="Cumple", evid="Figuras 2 a 4.")
+   impl="Verde (BAJO), naranja (MEDIO) y rojo (ALTO) en cajas, esqueletos y paneles; las cajas "
+        "son solo el recuadro del color de su riesgo y los riesgos se ven siempre, aunque los "
+        "demás cuadros sean intermitentes; sonido de alertas (tres pitidos crítica, uno "
+        "precaución); franja roja de alerta acústica en cualquier pestaña; contraste AA en la "
+        "pestaña de cámara.", estado="Cumple", evid="Figuras 2 a 4.")
 _r("RQNF09", name="Auto-descriptividad del estado operativo", aplica="RQF01, RQF08",
    iso="Capacidad de Interacción > Auto-descriptividad", sub="3.1.1 Interfaces de Usuario",
    desc="El panel debe indicar de forma permanente si la cámara y el motor funcionan.",
@@ -577,15 +600,18 @@ _r("RQNF09", name="Auto-descriptividad del estado operativo", aplica="RQF01, RQF
 _r("RQNF10", name="Precisión algorítmica de detección", aplica="RQF02, RQF04",
    iso="Fiabilidad > Madurez", sub="3.5.2 Fiabilidad",
    desc="El modelo debe alcanzar un mAP@0,5 superior al 75 %.",
-   impl="Modelo S7 v4 (YOLOv8s, 6 clases, release v1.2.0-escaleras-v4), entregable definitivo "
-        "que no se reentrena.",
-   estado="Cumple", evid="mAP@0,5 = 0,776 en validación y 0,768 en test (precisión 0,665 / 0,645; "
-        "recall 0,786 / 0,650). La clase «persona» baja a 0,383 en test, cuyo ground truth es "
-        "pseudo-etiquetado.")
+   impl="Modelo v5, entrenado con el dataset stairs_fallhuman: detector de escalera YOLO11n "
+        "(512 px) y clasificador de postura YOLO11n-cls (224 px) sobre el recorte de cada "
+        "persona. Sustituye al Modelo S7 v4 (YOLOv8s, 6 clases; mAP@0,5 0,768 en test), que se "
+        "conserva en la rama expo.",
+   estado="Cumple", evid="Escalera: mAP@0,5 = 0,802 en test (precisión 0,79; recall 0,77). "
+        "Postura: recall de 95 % caído, 89 % sentado y 99 % erguido (media 94,3 %). El test de "
+        "postura es pequeño y no incluye la vista en diagonal de la escalera real.")
 _r("RQNF11", name="Disponibilidad en el horario operativo", aplica="RQF01",
    iso="Fiabilidad > Disponibilidad", sub="3.5.2 Fiabilidad",
    desc="El sistema debe estar disponible durante el horario de tránsito del campus, sin asumir 24/7.",
-   impl="Arranque con scripts/run.sh y parada ordenada (RQF11).",
+   impl="Arranque con el acceso directo «Sistema Escaleras» que crea el instalador (o "
+        "scripts/run.sh) y parada ordenada (RQF11).",
    estado="Depende del despliegue", evid="No se ha medido disponibilidad en un turno real.")
 _r("RQNF12", name="Resiliencia ante variaciones de iluminación", aplica="RQF02, RQF04",
    iso="Fiabilidad > Tolerancia a Fallos", sub="3.5.2 Fiabilidad",
@@ -643,8 +669,9 @@ _r("RQNF20", name="Arquitectura modular de componentes desacoplados",
 _r("RQNF21", name="Modificabilidad mediante archivos de configuración", aplica="RQF02, RQF04, RQF06",
    iso="Mantenibilidad > Capacidad de ser Modificado", sub="3.5.4 Mantenibilidad",
    desc="Umbrales, persistencia y modelos deben cambiarse sin tocar el código.",
-   impl="configs/app.yaml (umbrales, cadencias, persistencia, modelos, cámara, hardware, "
-        "esqueletos, módulos) y python -m backend --set clave=valor.", estado="Cumple",
+   impl="configs/app.yaml (umbrales, cadencias, persistencia, modelos, cámara, perfiles de "
+        "hardware, esqueletos, reglas de postura, módulos), python -m backend --set clave=valor "
+        "y la sensibilidad, que se cambia en vivo desde el panel.", estado="Cumple",
    evid="tests/test_units.py (valores por defecto y sobrescrituras).")
 _r("RQNF22", name="Verificación con secuencias de video pregrabadas", aplica="RQF01, RQF02, RQF07",
    iso="Mantenibilidad > Capacidad de ser Probado", sub="3.5.4 Mantenibilidad",
@@ -663,8 +690,11 @@ _r("RQNF24", name="Adaptabilidad ante cambios en la escalera", aplica="RQF01, RQ
    iso="Flexibilidad > Adaptabilidad", sub="3.5.5 Flexibilidad / Portabilidad",
    desc="El sistema debe adaptarse a cambios de cámara o de escena mediante configuración.",
    impl="Fuente de cámara, umbrales, punto de fuga de las verticales (vista picada, "
-        "skeleton.perspective.nadir) y perfil de hardware configurables.",
-   estado="Parcial", evid="La altura de la barandilla no es configurable por zona.")
+        "skeleton.perspective.nadir) y perfil de hardware configurables. Desde el panel, el "
+        "operador dibuja el contorno de la escalera y las líneas del pasamanos de su cámara "
+        "(«Configurar zona», guardado en configs/zona_local.json).",
+   estado="Cumple", evid="tests/test_zone.py; probado en vivo: 238 personas fuera de la zona y "
+        "ninguna con riesgo. El nadir de la cámara instalada aún no se ha medido.")
 _r("RQNF25", name="Escalabilidad a múltiples flujos de video", aplica="RQF01, RQNF04",
    iso="Flexibilidad > Escalabilidad", sub="3.5.5 Flexibilidad / Portabilidad",
    desc="La arquitectura debe permitir analizar varias cámaras en fases futuras.",
@@ -679,19 +709,23 @@ _r("RQNF26", name="Indicación explícita de estado no operativo", aplica="RQF01
 _r("RQNF27", name="Restricción de actuación física y control pasivo", aplica="RQF08",
    iso="Protección > Restricción Operativa", sub="3.4 Restricciones de Diseño",
    desc="El sistema solo debe supervisar y alertar; no controla actuadores físicos.",
-   impl="Solo emite alertas en pantalla, pitido opcional en el navegador y notificaciones del "
-        "sistema operativo (módulo de audio).", estado="Cumple", evid="No existe código de actuación.")
+   impl="Solo emite alertas en pantalla, sonido de alertas en el navegador y notificaciones del "
+        "sistema operativo (módulo de audio); nada se envía fuera del equipo.", estado="Cumple",
+   evid="No existe código de actuación.")
 _r("RQNF28", name="Ejecución en una GPU de 4 GB (GTX 1650)", prio="Alta", aplica="RQF01, RQF02, RQNF03",
    iso="Eficiencia de Desempeño > Utilización de Recursos", sub="3.4 Restricciones de Diseño",
    desc="Ampliación solicitada por el cliente. El sistema debe funcionar en una NVIDIA GeForce "
-        "GTX 1650 (Turing sm_75, 4 GB, sin Tensor Cores) sin reentrenar modelos.",
+        "GTX 1650 (Turing sm_75, 4 GB, sin Tensor Cores).",
    impl="backend/hardware.py activa el perfil «baja_vram» (≤ 4,5 GB o serie GTX 16): "
-        "Real-ESRGAN en FP32 (las GTX 16xx fallan con FP16), entrada de la mejora en vivo de "
-        "320 px y esqueletos cada 3 fotogramas. Se retiró el modelo RealESRGAN_x4plus (16,7 M "
-        "parámetros), que solo usaban las subidas. Los modelos de imagen se cargan al primer uso.",
-   estado="Cumple (validado con memoria limitada)",
-   evid="Con la GPU limitada a 3,6 GB y el perfil forzado: pico de 0,36 GB y ~26 ms por pasada "
-        "de YOLOv8s-Pose. Falta medir en una GTX 1650 física.")
+        "Real-ESRGAN en FP32, entrada de la mejora en vivo de 320 px y esqueletos cada 3 "
+        "fotogramas. El Modelo v5 ya es ligero (YOLO11n y YOLO11n-cls). Se retiró el modelo "
+        "RealESRGAN_x4plus (16,7 M parámetros), que solo usaban las subidas. Los modelos de "
+        "imagen se cargan al primer uso.",
+   estado="Cumple (medido en una GTX 1650 física)",
+   evid="Portátil con GTX 1650 y Core i5-11320H, imagen de ejemplo con 4 personas: motor "
+        "completo 40,6 fps (p95 66 ms) y 0,22 GB de VRAM. La mejora Real-ESRGAN tarda 76 ms "
+        "por cuadro en FP32 (~13 fps de imagen mejorada) frente a 357 ms en FP16, lo que "
+        "confirma la elección de FP32.")
 
 
 def _resumen_estados() -> str:
@@ -738,16 +772,23 @@ def seccion1(doc):
         [("Nombre: ", "b"), (TITULO + ".", "")],
         [("Tipo de producto: ", "b"), ("aplicación web local independiente: un servidor Python "
           "(Flask) ejecuta los modelos y sirve el panel en el navegador. Usa GPU NVIDIA "
-          "(CUDA 12.8; mínimo probado: perfil de GTX 1650) y puede funcionar en CPU, más lento.", "")],
-        [("Versión: ", "b"), ("rama expo, modelo de detección «S7 v4» (release "
-          "v1.2.0-escaleras-v4), con los módulos de audio e imagen y los esqueletos YOLOv8-Pose "
-          "incorporados en la etapa de avance (octubre de 2026). Ningún modelo se reentrenó.", "")],
+          "(CUDA 12.8; medido en una GTX 1650 de 4 GB) y funciona también sin GPU, con OpenVINO. "
+          "Se instala con doble clic (instalar.bat / instalar.sh), sin Python previo ni "
+          "permisos de administrador.", "")],
+        [("Versión: ", "b"), ("rama modelo-v5 (noviembre de 2026): Modelo v5 propio (detector de "
+          "escalera YOLO11n y clasificador de postura YOLO11n-cls), esqueletos YOLOv8-Pose de "
+          "cada persona con seguro de postura por reglas, zona de escalera y pasamanos, módulos "
+          "de audio e imagen y parada ordenada. El Modelo S7 v4 de la etapa anterior se "
+          "conserva en la rama expo.", "")],
     ])
     H(doc, "1.2.2. Alcance Operativo (Lo que el sistema HARÁ)", 3)
     bullets(doc, [
         [("Captura en vivo ", "b"), ("de la cámara de la escalera (RQF01).", "")],
-        [("Detección de las cuatro categorías de riesgo ", "b"), ("con YOLOv8, MediaPipe Pose y "
-          "esqueletos YOLOv8-Pose (RQF02), distinguiendo el tránsito seguro (RQF03).", "")],
+        [("Detección de las cuatro categorías de riesgo ", "b"), ("con YOLOv8 COCO, el Modelo v5 "
+          "y el esqueleto YOLOv8-Pose de cada persona (RQF02), distinguiendo el tránsito seguro "
+          "(RQF03).", "")],
+        [("Zona de la escalera y del pasamanos ", "b"), ("dibujada por el operador sobre la "
+          "imagen de su cámara (RQNF24).", "")],
         [("Seguimiento de identidades ", "b"), ("con tolerancia a oclusión (RQF05) y "
           "confirmación temporal del riesgo (RQF06).", "")],
         [("Alertas con evidencia anonimizada ", "b"), ("(RQF07) y panel de supervisión (RQF08).", "")],
@@ -777,7 +818,8 @@ def seccion1(doc):
           "confirma el riesgo (RQNF02).", "")],
         [("Prevención: ", "b"), ("detección de conductas previas a la caída (desequilibrio, "
           "distracción, falta de pasamanos, obstáculos).", "")],
-        [("Bajo costo de hardware: ", "b"), ("funciona en una GPU de gama de entrada de 4 GB (RQNF28).", "")],
+        [("Bajo costo de hardware: ", "b"), ("funciona en una GPU de gama de entrada de 4 GB "
+          "(RQNF28) e incluso sin GPU.", "")],
     ])
     H(doc, "1.3. Definiciones, Acrónimos y Abreviaturas", 2)
     data_table(doc, "Glosario del sistema", ["Término", "Definición"], [
@@ -785,19 +827,26 @@ def seccion1(doc):
         ["Centro de masa (CdM)", "Media ponderada de los segmentos corporales visibles (proporciones de Dempster), comparada con la base de apoyo de los pies."],
         ["ERS", "Especificación de Requisitos de Software (IEEE 830; ISO/IEC/IEEE 29148)."],
         ["FPS", "Fotogramas por segundo."],
-        ["Keypoint", "Punto anatómico estimado (17 en el formato COCO de YOLOv8-Pose; 33 en MediaPipe)."],
+        ["INT8", "Representación de los pesos con enteros de 8 bits; acelera el detector COCO en CPU sin cambiar su precisión en personas."],
+        ["Keypoint", "Punto anatómico estimado (17 en el formato COCO de YOLOv8-Pose)."],
         ["mAP@0,5", "Precisión media de detección con IoU 0,5."],
-        ["MediaPipe Pose", "Estimador de pose de Google (una persona por fotograma); señales de pasamanos, distracción y tambaleo."],
+        ["MediaPipe Face", "Detector de rostros de Google; se usa para pixelar las caras de las evidencias."],
         ["MLP", "Perceptrón multicapa; clasificador acústico de seis clases del módulo de audio."],
+        ["Modelo v5", "Modelo propio entrenado con stairs_fallhuman: detector de escalera (YOLO11n) y clasificador de postura (YOLO11n-cls: caído, sentado, erguido)."],
         ["Nadir", "Punto de la imagen donde convergen las verticales del mundo en una vista picada."],
         ["One Euro", "Filtro de suavizado que se adapta a la velocidad: suaviza en reposo y casi no retrasa los movimientos bruscos; se aplica a los keypoints."],
+        ["OpenVINO", "Motor de inferencia de Intel; ejecuta los modelos en CPU de 2 a 4 veces más rápido que PyTorch."],
         ["Persistencia temporal", "Tiempo mínimo que un riesgo debe sostenerse para emitir alerta (ALTO 1,2 s; MEDIO 0,6 s)."],
+        ["Planificador", "Parte del motor que ejecuta como mucho una etapa pesada por fotograma para evitar picos de latencia."],
         ["pYIN", "Estimador de frecuencia fundamental usado para detectar gritos."],
         ["Real-ESRGAN", "Red de superresolución x4 usada para mejorar la visualización del video en vivo."],
-        ["S7 v4", "Modelo de detección propio (YOLOv8s, 6 clases) entregado como versión definitiva."],
+        ["S7 v4", "Modelo de detección anterior (YOLOv8s, 6 clases), sustituido por el Modelo v5; se conserva en la rama expo."],
+        ["Seguro de postura", "Reglas geométricas sobre el esqueleto de cada persona que confirman o vetan la postura que da el modelo."],
+        ["Sensibilidad", "Confianza mínima para aceptar que algo es una persona; se ajusta en vivo desde el panel."],
         ["Torso (unidad)", "Distancia hombros-caderas de una persona; normaliza velocidades en la vista picada."],
         ["VRAM", "Memoria de la GPU."],
-        ["YOLOv8 / YOLOv8-Pose / YOLO11", "Redes de Ultralytics para detección de objetos / estimación de pose / módulo de imagen."],
+        ["YOLOv8 / YOLOv8-Pose / YOLO11", "Redes de Ultralytics: COCO (personas y objetos) / esqueletos / bases del Modelo v5 y del módulo de imagen."],
+        ["Zona", "Contorno de la escalera y líneas del pasamanos dibujados por el operador sobre la imagen de su cámara."],
     ], [4.6, 11.3])
     H(doc, "1.4. Referencias", 2)
     P(doc, "La especificación se apoya en las normas ISO/IEC de requisitos (ISO, 2018a), calidad "
@@ -848,9 +897,11 @@ def seccion2(doc):
         [("Observación continua del video en vivo ", "b"), ("con inferencia asíncrona y mejora "
           "de calidad opcional.", "")],
         [("Identificación de los cuatro riesgos de la escalera: ", "b"), ("obstáculos, no uso del "
-          "pasamanos, distracción y caída o pérdida de equilibrio; esta última también a partir "
-          "del esqueleto de cada persona (ángulo del tronco, velocidad y aceleración de cadera y "
-          "cabeza, centro de masa frente a los pies).", "")],
+          "pasamanos, distracción y caída o pérdida de equilibrio, a partir del Modelo v5 y del "
+          "esqueleto de cada persona (ángulo del tronco, velocidad y aceleración de cadera y "
+          "cabeza, centro de masa frente a los pies, reglas de postura).", "")],
+        [("Zona y sensibilidad: ", "b"), ("el operador dibuja la escalera y el pasamanos de su "
+          "cámara y ajusta en vivo la sensibilidad de detección de personas.", "")],
         [("Seguimiento y persistencia: ", "b"), ("identidad por persona y confirmación temporal "
           "antes de alertar.", "")],
         [("Alertas: ", "b"), ("fotograma anotado con rostros pixelados, registro JSON, descarga "
@@ -884,13 +935,15 @@ def seccion2(doc):
         [("Seguridad de la información: ", "b"), ("controles de acceso inspirados en ISO/IEC "
           "27001 (ISO, 2022a): token del panel, parada remota solo con token y rutas de "
           "evidencia protegidas.", "")],
-        [("Hardware: ", "b"), ("GPU NVIDIA desde Turing (sm_75) con 4 GB; perfil automático para "
-          "la GTX 1650 (RQNF28). Una sola cámara por instancia.", "")],
+        [("Hardware: ", "b"), ("GPU NVIDIA desde Turing (sm_75) con 4 GB, con perfil automático "
+          "para la GTX 1650 (RQNF28), o solo CPU con el perfil «cpu» y OpenVINO. Una sola cámara "
+          "por instancia.", "")],
         [("Calidad del producto: ", "b"), ("cada requisito se traza a una característica de "
           "ISO/IEC 25010 (ISO, 2023c) en el Apéndice B.", "")],
-        [("Modelos: ", "b"), ("no se reentrena ningún modelo; se usan el S7 v4 y modelos "
-          "preentrenados públicos (YOLOv8s COCO, YOLOv8s-Pose, YOLO11n, Real-ESRGAN, MediaPipe) "
-          "y el MLP acústico del grupo de audio.", "")],
+        [("Modelos: ", "b"), ("el único modelo propio es el Modelo v5 (escalera y postura), "
+          "entrenado con stairs_fallhuman y versionado con su hash y sus métricas; el resto son "
+          "preentrenados públicos que no se modifican (YOLOv8s COCO, YOLOv8-Pose, YOLO11n, "
+          "Real-ESRGAN, MediaPipe Face) y el MLP acústico del grupo de audio.", "")],
         [("Seguridad física: ", "b"), ("el sistema reduce el riesgo de caídas pero no sustituye "
           "las medidas de seguridad y salud en el trabajo (ISO, 2018b).", "")],
     ])
@@ -900,13 +953,15 @@ def seccion2(doc):
           "suficiente; el pasamanos puede tapar parte del cuerpo.", "")],
         [("Red local y energía estables; ", "b"), ("ante cortes de la señal actúa la reconexión "
           "automática (RQNF13).", "")],
-        [("Datos de entrenamiento del S7 v4: ", "b"), ("Fall Detection Dataset, Stairs y MOT15 "
-          "(Kaggle), Le2i Fall Detection y videos propios de escaleras de la UPAO, unificados en "
-          "el dataset andres31416/stairs_fallhuman (Hugging Face). SisFall, FDD y URFD se "
+        [("Datos de entrenamiento del Modelo v5: ", "b"), ("dataset andres31416/stairs_fallhuman "
+          "(Hugging Face), que unifica Fall Detection Dataset, Stairs y MOT15 (Kaggle); los "
+          "peatones de MOT15 se usan como «persona erguida». El S7 v4 anterior usó además Le2i "
+          "Fall Detection y videos propios de escaleras de la UPAO. SisFall, FDD y URFD se "
           "descartaron por requerir registro.", "")],
-        [("Software: ", "b"), ("Python 3.10–3.12, PyTorch 2.11 + CUDA 12.8 (controlador NVIDIA "
-          "≥ 570), Ultralytics 8.4, MediaPipe 0.10.21, NumPy 1.26, OpenCV 4.10, Flask 3.1, lap, "
-          "librosa y scikit-learn 1.7 (instalación automática con scripts/setup.sh).", "")],
+        [("Software: ", "b"), ("Python 3.10–3.12 (el instalador usa 3.12), PyTorch 2.11 + CUDA "
+          "12.8 (controlador NVIDIA ≥ 570) o PyTorch CPU + OpenVINO, Ultralytics 8.4, MediaPipe "
+          "0.10.21, NumPy 1.26, OpenCV 4.10, Flask 3.1, lap, librosa y scikit-learn 1.7. La "
+          "instalación es automática con instalar.bat / instalar.sh (uv).", "")],
         [("Personal: ", "b"), ("el panel está atendido durante el horario operativo.", "")],
     ])
     H(doc, "2.6. Requisitos Futuros", 2)
@@ -917,8 +972,8 @@ def seccion2(doc):
         [("Usuarios y roles ", "b"), ("en lugar del token compartido (RQNF19) y firma de las "
           "evidencias (RQNF15, RQNF18).", "")],
         [("Fusión audio-video ", "b"), ("de las alertas y notificaciones móviles.", "")],
-        [("Mejor rendimiento ", "b"), ("con varias personas: clasificación por recorte en lote "
-          "para alcanzar 30 fps sostenidos (RQNF01).", "")],
+        [("Validación del Modelo v5 con video real ", "b"), ("de la escalera en vista diagonal "
+          "y datos propios de pérdida de equilibrio (hoy la detecta solo el esqueleto).", "")],
     ])
 
 
@@ -932,11 +987,14 @@ def seccion3(doc):
     ficha(doc, "RQF08", "RQNF06", "RQNF08", "RQNF09", "RQNF19")
     figure(doc, FIG / "fig_camara_en_vivo.png", "Pestaña «Cámara en vivo» del panel de supervisión",
            "Cámara simulada del navegador. Botón «Detener sistema», estado de los módulos, "
-           "riesgo de la escena, estado del sistema y alertas.")
+           "riesgo de la escena, estado del sistema y alertas. Captura de la etapa de avance "
+           "(octubre de 2026): el panel actual agrupa los controles en Detección, Vídeo y Vista "
+           "y avisos, añade «Configurar zona» y dibuja las cajas sin texto.")
     H(doc, "3.1.2. Interfaces de Hardware y Software", 3)
     ficha(doc, "RQF01")
     data_table(doc, "Interfaces de software (API HTTP)", ["Ruta", "Uso"], [
-        ["POST /api/frame", "Fotograma JPEG en vivo → cajas, esqueletos (17 puntos por persona), riesgo y estado"],
+        ["POST /api/frame", "Fotograma JPEG en vivo (con la sensibilidad) → cajas, esqueletos (17 puntos por persona), riesgo y estado"],
+        ["GET · POST · DELETE /api/zona", "Zona de la escalera y líneas del pasamanos dibujadas en el panel"],
         ["GET /api/stream", "MJPEG de la cámara del servidor o RTSP"],
         ["GET /api/health", "Estado, GPU, perfil de hardware, módulos"],
         ["GET /api/alerts · DELETE /api/alertas · GET /api/alertas.zip", "Alertas de video y audio"],
@@ -956,9 +1014,11 @@ def seccion3(doc):
     ficha(doc, "RQF02")
     figure(doc, FIG / "fig_esqueletos.png", "Esqueletos YOLOv8-Pose sobre el video en vivo",
            "Video de prueba con personas usado como cámara. Cada persona tiene identidad (P1–P3), "
-           "huesos por grupo, centro de masa (cruz) y métricas en la tabla lateral. Las etiquetas "
-           "de las cajas («Persona caída») provienen del clasificador por recorte y no del "
-           "esqueleto, que evalúa a las tres personas como estables.")
+           "huesos por grupo, centro de masa (cruz) y métricas en la tabla lateral. Captura de "
+           "la etapa de avance (octubre de 2026, Modelo S7 v4): las etiquetas «Persona caída» "
+           "venían del clasificador por recorte mientras el esqueleto veía a las tres personas "
+           "estables. Desde la rama modelo-v5 el seguro de postura del esqueleto veta esas "
+           "caídas y las cajas ya no llevan texto.")
     ficha(doc, "RQF03", "RQF04", "RQF09")
     figure(doc, FIG / "fig_modulo_audio.png", "Pestaña «Audio»: módulo de percepción acústica",
            "Micrófono simulado del navegador y sesión sintética de final.py con sus niveles de riesgo.")
@@ -973,7 +1033,9 @@ def seccion3(doc):
     H(doc, "3.2.5. Operación del Sistema", 3)
     ficha(doc, "RQF11")
     figure(doc, FIG / "fig_sistema_detenido.png", "Panel tras pulsar «Detener sistema»",
-           "Modelos liberados y servidor apagado; para volver a usarlo se arranca desde la consola.",
+           "Modelos liberados y servidor apagado. Captura de la etapa de avance; ahora el botón "
+           "pide antes confirmación en un diálogo propio y, para volver a usarlo, se abre el "
+           "acceso directo «Sistema Escaleras».",
            width_cm=14)
     H(doc, "3.3. Requisitos de Rendimiento", 2)
     ficha(doc, "RQNF01", "RQNF02", "RQNF04")
@@ -1000,8 +1062,8 @@ def seccion4(doc):
     P(doc, "La arquitectura se muestra en la Figura 1. El pipeline, por etapa:")
     data_table(doc, "Etapas del pipeline", ["Etapa", "Entrada → procesamiento → salida"], [
         ["1. Ingesta", "Cámara en vivo → JPEG por petición (/api/frame) o MJPEG (/api/stream) → fotograma BGR."],
-        ["2. Análisis", "Fotograma → personas y obstáculos (YOLOv8s COCO), escalera y postura (S7 v4), pose (MediaPipe), esqueletos con identidad (YOLOv8s-Pose + ByteTrack, filtro One Euro, cinemática) → detecciones y señales."],
-        ["3. Seguimiento y riesgo", "Detecciones → seguidor IoU, confirmación de caídas, pérdida de equilibrio del esqueleto, persistencia → riesgos confirmados."],
+        ["2. Análisis", "Fotograma → planificador (una etapa pesada por fotograma) → personas y obstáculos (YOLOv8s COCO), escalera (Modelo v5, YOLO11n), esqueletos con identidad (YOLOv8s-Pose + ByteTrack, filtro One Euro, cinemática, reglas de postura), postura de cada persona en lote (Modelo v5, YOLO11n-cls) y señales de pasamanos y distracción → detecciones y señales."],
+        ["3. Seguimiento y riesgo", "Detecciones → seguidor IoU, seguro del esqueleto (impone o veta caídas), confirmación de caídas, pérdida de equilibrio, zona (fuera de la escalera: sin riesgo), persistencia → riesgos confirmados."],
         ["4. Alertas", "Riesgo confirmado → fotograma anotado y anonimizado + línea JSON → panel."],
         ["Módulo de audio", "PCM 16 kHz del navegador → reglas de final.py + MLP → alertas acústicas (solo metadatos)."],
         ["Módulo de imagen", "Fotografía o fotograma → calidad, preprocesamiento, YOLO11 + pose → JSON e imagen anotada."],
@@ -1017,21 +1079,30 @@ def seccion4(doc):
                note=_resumen_estados())
     H(doc, "Apéndice C. Verificación", 2)
     data_table(doc, "Pruebas automatizadas", ["Conjunto", "Qué verifica", "Resultado"], [
-        ["tests/test_units.py", "Configuración, seguidor, pose, persistencia, alertas, perfil GTX 1650, parada", "13 de 13"],
+        ["tests/test_units.py", "Configuración, seguidor, persistencia, alertas, objetos como MEDIO, cadencias, perfiles GTX 1650 y CPU, parada", "26 de 26"],
         ["tests/test_skeleton.py", "Filtrado, One Euro, oclusión, cinemática, nadir, caída, bajar deprisa, pasamanos, fusión", "14 de 14"],
-        ["tests/test_api_smoke.py", "Servidor real con modelos: salud, rutas de subida retiradas, video en vivo con esqueletos, imagen, alertas", "8 de 8"],
+        ["tests/test_posture_rules.py", "Seguro de postura por reglas del esqueleto y su fusión con el modelo", "15 de 15"],
+        ["tests/test_zone.py", "Zona de escalera y pasamanos: validación, geometría, pasamanos real, API", "6 de 6"],
+        ["tests/test_api_smoke.py", "Servidor real con modelos: salud, rutas de subida retiradas, video en vivo con esqueletos, imagen, alertas", "9 de 9"],
         ["modulos/audio/tests", "Sesiones, PCM, modelo ML (hash y predicciones), integración con el panel", "26 de 26"],
         ["modulos/imagen/tests", "Calidad, preprocesamiento, posturas, ROI, clips, características", "13 de 13"],
-        ["Worklet de audio (Node)", "Remuestreo a 16 kHz", "5 de 5"],
-    ], [4.4, 8.6, 2.9], note="python -m pytest (74 pruebas) y node --test.")
+    ], [4.4, 8.6, 2.9], note="python -m pytest: 109 de 109 (27 de noviembre de 2026, portátil con "
+                             "GTX 1650). Las mismas pruebas se ejecutan en GitHub en cada cambio. "
+                             "Las 5 pruebas del AudioWorklet (node --test) no se repitieron en "
+                             "esta ejecución.")
     data_table(doc, "Mediciones de rendimiento", ["Medida", "Resultado"], [
-        ["Motor completo, 4 personas, 960×540 (RTX 5070 Laptop)", "23 fps; p50 41 ms; p95 69 ms"],
-        ["Respuesta de /api/frame (asíncrona)", "3 ms (p50)"],
-        ["YOLOv8s-Pose por pasada", "~26 ms"],
-        ["Pico de VRAM, perfil GTX 1650, todo activo", "0,36 GB (GPU limitada a 3,6 GB)"],
+        ["Motor completo, GTX 1650 física, perfil baja_vram, 4 personas", "40,6 fps; media 24,6 ms; p95 66,3 ms"],
+        ["Pico de VRAM del motor, GTX 1650", "0,22 GB"],
+        ["Real-ESRGAN en vivo, GTX 1650, 320 px, FP32 / FP16", "76 ms / 357 ms por cuadro"],
+        ["Motor completo, RTX 5070 Laptop, 15-20 personas", "34,8 fps"],
+        ["Solo CPU (OpenVINO, COCO en INT8)", "9,0 fps (Core i5-11320H) · ~18,8 fps (CPU de la RTX 5070 Laptop)"],
+        ["Respuesta de /api/frame (asíncrona)", "3-5 ms (p50)"],
         ["Audio por bloque de 500 ms", "~165 ms de CPU"],
-        ["mAP@0,5 del S7 v4", "0,776 validación · 0,768 test"],
-    ], [9.4, 6.5])
+        ["Modelo v5 · escalera (test)", "mAP@0,5 0,802; precisión 0,79; recall 0,77"],
+        ["Modelo v5 · postura (test)", "recall 95 % caído · 89 % sentado · 99 % erguido"],
+    ], [9.4, 6.5], note="Las cifras de la GTX 1650 y del Core i5 se midieron con "
+                        "tools/bench_engine.py sobre la imagen de ejemplo bus.jpg de Ultralytics "
+                        "(4 personas) repetida como video.")
     H(doc, "Apéndice D. Historial de Versiones", 2)
     data_table(doc, "Cambios de la especificación", ["Versión", "Cambio", "Requisitos"], [
         ["V4 (semana 7)", "Modelo S7 v4, motor de riesgo modular, Real-ESRGAN en vivo, anonimización", "RQF01–RQF08, RQNF01–RQNF27"],
@@ -1041,6 +1112,12 @@ def seccion4(doc):
         ["Avance, oct. 2026", "Módulo de imagen (AndreCastAst, s7-imagen)", "RQF10 (nuevo)"],
         ["Avance, oct. 2026", "Parada ordenada del sistema", "RQF11 (nuevo), RQNF26"],
         ["Avance, oct. 2026", "Esqueletos YOLOv8-Pose y pérdida de equilibrio", "RQF02, RQF05, RQF06"],
+        ["Modelo v5, nov. 2026", "Modelo v5 (escalera YOLO11n + postura YOLO11n-cls) en lugar del S7 v4", "RQNF10, RQF03"],
+        ["Modelo v5, nov. 2026", "Señales de pasamanos y distracción del esqueleto (sale MediaPipe Pose); seguro de postura por reglas", "RQF02, RQF03"],
+        ["Modelo v5, nov. 2026", "Zona de escalera y pasamanos dibujada en el panel", "RQNF24, RQF02"],
+        ["Modelo v5, nov. 2026", "Planificador, perfil «cpu» y OpenVINO; medición en GTX 1650 física", "RQNF01, RQNF03, RQNF28"],
+        ["Modelo v5, nov. 2026", "Sensibilidad, sonido de alertas, objetos como MEDIO, diálogo de apagado", "RQF08, RQNF08, RQF11"],
+        ["Modelo v5, nov. 2026", "Instalador con doble clic y pruebas automáticas en GitHub", "RQNF11, RQNF23"],
     ], [3.3, 8.2, 4.4])
 
 

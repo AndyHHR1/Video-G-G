@@ -77,19 +77,20 @@ def main() -> None:
     # 2. Frontend
     band(ax, 0.745, 0.09, "FRONTEND")
     box(ax, 0.04, 0.75, 0.93, 0.09, "frontend/templates/index.html  ·  panel de supervisión (RQF08)",
-        ["Pestañas Cámara en vivo · Audio · Imagen · Clases   |   cajas, riesgo, alertas "
-         "(vídeo + audio), «SR en vivo», botón «Detener sistema»"], "front")
+        ["Cámara en vivo · Audio · Imagen · Clases   |   sensibilidad · zona de escalera y "
+         "pasamanos · sonido de alertas · mejora Real-ESRGAN · «Detener sistema»"], "front")
     for i in range(4):
         arrow(ax, 0.145 + i * 0.24, 0.865, 0.145 + i * 0.24, 0.842)
 
     # 3. API
     band(ax, 0.6, 0.12, "API  (Flask)")
     apis = [("analysis.py", ["/api/frame  /api/stream", "solo vídeo en vivo"]),
-            ("alerts.py", ["/api/alerts  /api/alertas", "ZIP · fuentes extra (audio)"]),
+            ("zone.py", ["/api/zona", "escalera + pasamanos"]),
+            ("alerts.py", ["/api/alerts  /api/alertas", "ZIP · alertas de audio"]),
             ("system.py", ["/  ·  /api/health", "/api/system/stop"]),
             ("auth.py", ["PANEL_TOKEN (RQNF19)", "hmac.compare_digest"])]
     for i, (t, ls) in enumerate(apis):
-        box(ax, 0.04 + i * 0.24, 0.6, 0.21, 0.115, t, ls, "api", 10)
+        box(ax, 0.04 + i * 0.19, 0.6, 0.17, 0.115, t, ls, "api", 10)
     arrow(ax, 0.5, 0.75, 0.5, 0.718, "  HTTP · JSON · JPEG crudo")
 
     # 4. Servicios
@@ -101,12 +102,12 @@ def main() -> None:
         ["hilo propio · Real-ESRGAN x4", "FP16 · FP32 en GTX 16xx",
          "caché por frame_id"], "svc", 9.5)
     box(ax, 0.54, 0.43, 0.17, 0.135, "video_io · lifecycle",
-        ["RTSP con reconexión", "parada ordenada", "hardware.py (GTX 1650)"], "svc", 9.5)
+        ["RTSP con reconexión", "parada ordenada", "hardware.py (perfiles)"], "svc", 9.5)
     box(ax, 0.73, 0.43, 0.24, 0.135, "modulos/  (aparte del vídeo)",
         ["audio/: reglas final.py + MLP", "imagen/: YOLO11 + YOLO11-Pose",
          "se cargan aislados"], "mod", 9.5)
     arrow(ax, 0.145, 0.6, 0.145, 0.567, "detect()")
-    arrow(ax, 0.23, 0.6, 0.42, 0.567, "submit() si sr=1")
+    arrow(ax, 0.19, 0.6, 0.42, 0.567, "submit() si sr=1")
     arrow(ax, 0.983, 0.75, 0.983, 0.567)
     ax.text(0.992, 0.66, "/api/audio · /api/imagen", rotation=90, ha="center",
             va="center", fontsize=7.6, color=MUTED)
@@ -115,12 +116,12 @@ def main() -> None:
     band(ax, 0.13, 0.28, "NÚCLEO")
     box(ax, 0.04, 0.13, 0.66, 0.28, "perception/engine.py — RiskEngine.step()", [], "core", 10.5)
     inner = [
-        ("detectors.CocoDetector", ["YOLOv8s COCO", "personas · objetos (RQF02-1)"]),
-        ("detectors.PostureDetector", ["Modelo S7 v4 · 6 clases", "postura · escalera"]),
-        ("pose.PoseAnalyzer", ["MediaPipe Pose · 33 puntos", "pasamanos · distracción · tambaleo"]),
-        ("tracking.IoUTracker", ["IoU > 0.25", "oclusión 1 s (RQF05)"]),
+        ("detectors.CocoDetector", ["YOLOv8s COCO (INT8 en CPU)", "personas · objetos (RQF02-1)"]),
+        ("detectors.PostureDetector", ["Modelo v5: escalera YOLO11n", "postura YOLO11n-cls (lote)"]),
+        ("skeleton/  YOLOv8s-Pose", ["17 puntos · ByteTrack · equilibrio", "postura · pasamanos · distracción"]),
+        ("tracking.IoUTracker · zone", ["IoU > 0.25, oclusión 1 s (RQF05)", "fuera de la zona: sin alertas"]),
         ("alerts.AlertManager", ["persistencia ALTO 1.2 s / MEDIO 0.6 s", "cooldown 15 s (RQF06 · RQF07)"]),
-        ("veredicto + estado", ["BAJO · MEDIO · ALTO", "OPERATIVO / DEGRADADO (RQNF09)"]),
+        ("planificador + veredicto", ["1 etapa pesada por fotograma", "BAJO · MEDIO · ALTO · estado"]),
     ]
     for i, (t, ls) in enumerate(inner):
         x = 0.06 + (i % 3) * 0.212
