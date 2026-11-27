@@ -10,7 +10,7 @@ Origen: <https://github.com/brigitteve/percepcion> (grupo de audio). Se trajo
 | Función | Dónde |
 |---|---|
 | Micrófono en vivo del navegador: AudioWorklet → PCM mono 16 kHz, bloques de 500 ms | `static/audio-worklet.js`, `static/audio-live.js` |
-| Panel «🎙 Audio»: vúmetro, métricas en vivo, chip de estado, sensibilidad, pitido, notificaciones del SO, alertas | `static/audio-panel.js`, `static/audio-panel.css`, `templates/audio/panel.html` |
+| Panel «Audio»: vúmetro, métricas en vivo, chip de estado, sensibilidad, pitido, notificaciones del SO, alertas | `static/audio-panel.js`, `static/audio-panel.css`, `templates/audio/panel.html` |
 | Detector por reglas de `final.py`: pisadas/cadencia (caminando, corriendo), impacto súbito (pico RMS + factor de cresta), grito / pedido de auxilio (F0 con pYIN) | `acoustic_perception.py` |
 | Clasificador ML de caídas: disparador RMS, MLP calibrado de 6 clases (caída, portazo, objeto que cae, pasos, voz/TV, ruido), vetos, evaluación de los 7 s posteriores y fusión | `audio_fall_detector/` (modelo `models/fall_classifier.joblib`, **sin reentrenar**) |
 | Sesiones acotadas, cola, cooldown por tipo de alerta, simulación de `final.py`, análisis de archivo de audio | `audio_live.py` |

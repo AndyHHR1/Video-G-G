@@ -859,7 +859,7 @@ por exigencia del documento de requisitos (ERS)** del curso. Detalle y evidencia
 
 ## 10. Cumplimiento de requisitos
 
-Resumen. El estado detallado de los 39 requisitos (incluidos RQF09–RQF11 y RQNF28 del avance), con su evidencia, está en la ERS: `docs/informe/ERS IEEE 830 - Sistema de prevención de caídas en escaleras.docx`.
+Resumen. El estado detallado de los 37 requisitos del módulo de vídeo (incluidos RQF11 y RQNF28 del avance), con su evidencia, está en la ERS: `docs/informe/ERS IEEE 830 - Sistema de prevención de caídas en escaleras.docx`. RQF09 (audio) y RQF10 (imagen) son de los módulos de otros equipos y se especifican en sus propios documentos.
 
 | Req. | Descripción | Estado |
 |---|---|---|

@@ -16,7 +16,7 @@ del panel, que solo pasaba una foto por el motor de vídeo.
 | Vector de características `imagen-0.1.0` | `modulo_imagen/features.py` |
 | Clips (≤ 10.5 s) y recuperación de personas en ROI | `modulo_imagen/analizador_clip.py`, `recuperacion_roi.py` |
 | Rutas HTTP y página de pruebas aislada | `rutas.py`, `templates/imagen/pruebas.html` |
-| Pestaña «🖼 Imagen» del panel | `templates/imagen/panel.html`, `static/imagen-panel.js` |
+| Pestaña «Imagen» del panel | `templates/imagen/panel.html`, `static/imagen-panel.js` |
 
 Nunca emite «caída confirmada»: los estados posturales son indicios para
 revisión; la interpretación temporal corresponde al vídeo.
