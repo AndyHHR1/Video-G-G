@@ -2,8 +2,9 @@
 
 Los datos se mantienen **separados del código**: ni el dataset ni los vídeos se
 suben a este repositorio (pesan mucho y contienen personas reales, Ley N.º 29733).
-Solo hacen falta para **reproducir el entrenamiento**; para usar el sistema no
-se necesitan, porque el Modelo S7 v4 ya está en `models/detector/`.
+Solo hacen falta para **reproducir el entrenamiento** o medir el rendimiento;
+para usar el sistema no se necesitan, porque los dos modelos del Modelo v5 ya
+están en `models/detector/`.
 
 ## 1. Dataset de entrenamiento (Hugging Face)
 
@@ -17,20 +18,25 @@ git lfs install
 git clone https://huggingface.co/datasets/andres31416/stairs_fallhuman
 ```
 
-| Carpeta | Origen | Clases que aporta |
+| Carpeta | Origen | Uso en el Modelo v5 |
 |---|---|---|
-| `fall/` | Fall Detection Dataset (Kaggle) | `persona_caido`, `persona_sentado`, `persona_erguida` |
-| `stairs/final_stairs/` | Stairs (Kaggle) | `escalera` |
-| `tracking/` | MOT15 (Kaggle) | `persona` |
+| `fall/` | Fall Detection Dataset (Kaggle) | recortes de `persona_caido`, `persona_sentado`, `persona_erguida` (clasificador de postura) |
+| `stairs/final_stairs/` | Stairs (Kaggle) | `escalera` (detector de escalera) |
+| `tracking/` | MOT15 (Kaggle) | peatones como `persona_erguida` (en v4 eran una clase `persona` aparte) |
 
-`stairs_fallhuman/` queda en la raíz del proyecto (es la ruta por defecto de
-`training/audit_datasets.py` y `training/prepare_dataset.py`) y está en
-`.gitignore`: es **otro repositorio git**, se actualiza con `git pull` dentro de
-esa carpeta sin mezclarse con este.
+`training/prepare_v5.py` convierte esas carpetas en `datasets/v5_postura/` y
+`datasets/v5_escalera/`. `tools/bench_engine.py` usa por defecto la secuencia
+de peatones `tracking/test/AVG-TownCentre/img1/` para medir el motor.
 
-## 2. Vídeos de las escaleras UPAO (fine-tuning v4)
+`stairs_fallhuman/` queda en la raíz del proyecto y está en `.gitignore`: es
+**otro repositorio git**, se actualiza con `git pull` dentro de esa carpeta sin
+mezclarse con este.
 
-No están en Hugging Face; se comparten aparte. Se colocan así:
+## 2. Vídeos de las escaleras UPAO
+
+No están en Hugging Face; se comparten aparte. Se usaron para el fine-tuning
+del Modelo S7 v4 (rama `expo`) y **no** forman parte del entrenamiento del
+Modelo v5. Se colocan así:
 
 ```
 data/
@@ -40,5 +46,6 @@ data/
     └── Extra/      vídeos desde otras posiciones: solo entrenamiento
 ```
 
-Los usa `training/extract_escaleras_frames.py`. Los vídeos de `Estándar/`
-también sirven para probar el sistema en la pestaña **Vídeo** del panel (RQNF22).
+Los usa `training/extract_escaleras_frames.py`. El sistema ya no admite vídeos
+subidos (es solo en vivo); un vídeo grabado se puede probar sirviéndolo como
+cámara RTSP en `/api/stream`.

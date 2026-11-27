@@ -7,20 +7,70 @@ el celular y objetos abandonados en los escalones**. Incluye un panel web con la
 cámara en vivo y una opción de **mejora de calidad de vídeo (Real-ESRGAN x4)**
 que funciona de forma fluida en tiempo real.
 
+## Instalar y usar (sin escribir comandos)
+
+### Windows: doble clic y esperar
+
+1. **Descarga el proyecto.** En esta página de GitHub, botón verde
+   **«Code» → «Download ZIP»**.
+   *(Si estás viendo otra rama, elige antes `modelo-v5` en el selector de ramas,
+   arriba a la izquierda.)*
+2. **Descomprímelo** donde quieras (clic derecho sobre el ZIP → «Extraer
+   todo»). Mejor en una **ruta corta**, por ejemplo `D:\Escaleras`: Windows
+   limita la longitud de las rutas y algunas librerías traen carpetas muy
+   profundas.
+3. Abre la carpeta y haz **doble clic en `instalar.bat`**. Se abre una ventana
+   negra que lo hace todo sola. **Espera** a que diga **«Instalación
+   completa»** y pulsa una tecla para cerrarla.
+
+**Ya está.** En el Escritorio aparece **«Sistema Escaleras»**: **doble clic** y
+el sistema arranca y abre el panel en el navegador. Para apagarlo, cierra esa
+ventana negra o pulsa **«Detener sistema»** en el panel.
+
+Bueno saberlo:
+
+- **No hace falta instalar nada antes** (ni Python ni otros programas) ni
+  permisos de administrador. Todo queda **dentro de la carpeta** del proyecto:
+  para desinstalarlo, borra la carpeta y el acceso directo.
+- **La primera vez tarda**: descarga ~1,5 GB sin tarjeta gráfica o ~4 GB con
+  tarjeta NVIDIA (entre 5 y 30 minutos según tu internet). Las siguientes
+  veces arranca en segundos.
+- Si la instalación se corta (internet, apagón...), **vuelve a hacer doble
+  clic en `instalar.bat`**: continúa y solo instala lo que falta.
+- Si Windows muestra **«Windows protegió su PC»**, pulsa **«Más información» →
+  «Ejecutar de todas formas»** (pasa con cualquier archivo descargado de
+  internet).
+- Con **tarjeta NVIDIA** el sistema la usa sola; **sin ella** funciona igual
+  con el procesador (más lento, con aceleración OpenVINO).
+- La primera vez, el navegador pedirá **permiso para usar la cámara**.
+
+### Linux / macOS
+
+Descomprime el proyecto, abre una terminal en la carpeta y escribe
+`./instalar.sh` (es el único comando). Después usa el acceso directo
+**«Sistema Escaleras»** del menú de aplicaciones o del Escritorio.
+
+*(Detalles técnicos de la instalación: [§2](#2-instalación).)*
+
+---
+
 El vídeo trabaja **solo en vivo** (no se suben vídeos ni imágenes al motor de
 vídeo). Junto a él hay dos **módulos aparte**, integrados desde los repositorios
 de los otros grupos sin modificar el vídeo:
 
 - **`modulos/audio/`** — percepción acústica: pisadas, carrera, impacto de caída,
-  gritos / pedido de auxilio y clasificador ML de caídas (pestaña **🎙 Audio**).
+  gritos / pedido de auxilio y clasificador ML de caídas (pestaña **Audio**).
 - **`modulos/imagen/`** — análisis de fotografías y fotogramas con YOLO11 +
-  YOLO11-Pose, calidad óptica y preprocesamiento adaptativo (pestaña **🖼 Imagen**).
+  YOLO11-Pose, calidad óptica y preprocesamiento adaptativo (pestaña **Imagen**).
 
-Funciona en una **GTX 1650 (4 GB)**: el perfil `baja_vram` se activa solo (§4.5)
-y el panel tiene un botón **«Detener sistema»** que apaga todo de forma ordenada.
+Funciona en una **GTX 1650 (4 GB)**, medido en una tarjeta real (motor
+completo a ~41 fps con 4 personas, §4.4): el perfil `baja_vram` se activa
+solo (§4.5). **Sin tarjeta gráfica** también funciona, con el perfil `cpu` y
+OpenVINO. El panel tiene un botón **«Detener sistema»** que apaga todo de forma
+ordenada.
 
 > Universidad Privada Antenor Orrego · Curso de Percepción Computacional · 2026
-> Rama `expo` · Modelo **S7 v4** (release `v1.2.0-escaleras-v4`, definitivo, no se reentrena)
+> Rama `modelo-v5` · **Modelo v5** (escalera YOLO11n + postura YOLO11n-cls, entrenado con `stairs_fallhuman`). El Modelo S7 v4 sigue en la rama `expo`.
 
 ![Arquitectura](docs/img/arquitectura.png)
 
@@ -51,20 +101,25 @@ y el panel tiene un botón **«Detener sistema»** que apaga todo de forma orden
 | Lo que pide el cliente | Cómo lo resuelve el sistema |
 |---|---|
 | Ver en la interfaz a las personas caminando por la escalera (cámara en vivo) | Pestaña **Cámara en vivo**: la webcam del navegador (o una cámara IP vía `/api/stream`) se analiza a ~30 fps y las cajas se dibujan sobre el vídeo. |
-| Detectar **persona de pie erguida** | Clase `persona_erguida` (riesgo BAJO) por geometría de pose (MediaPipe) o por el detector propio. |
-| Detectar **pérdida de equilibrio** | Clase `persona_desequilibrio` + señal `tambaleo` (inclinación del tronco > 12°, asimetría de rodillas). Riesgo ALTO. |
-| Detectar **persona distraída** | Señal `distraccion`: mano junto a la cara con cabeza inclinada, o un **celular** (COCO) a menos de 0.14 del rostro. Riesgo MEDIO. |
-| Detectar **no uso del pasamanos** | Señal `sin_pasamanos`: ninguna muñeca a la altura de la barandilla y brazo separado del tronco. Riesgo MEDIO. |
-| Detectar **anomalías en la escalera** (objetos, estorbos) | YOLOv8s COCO: mochila, bolso, maleta, botella, libro, paraguas → `obstaculo_escalon` (ALTO); mobiliario como contexto. |
-| Opción para ver la imagen en vivo **con mejora de calidad** | Casilla **«Mejora de calidad (Real-ESRGAN x4)»**: Real-ESRGAN x4 (`realesr-general-x4v3`) en un hilo propio, ~22 ms por cuadro → el vídeo mejorado se ve fluido (~29 fps medidos). |
+| Detectar **persona de pie erguida** | Clase `persona_erguida` (riesgo BAJO) por el clasificador del Modelo v5, verificada por las reglas del esqueleto de cada persona. |
+| Detectar **pérdida de equilibrio** | Esqueleto YOLOv8-Pose de cada persona: tronco inclinado respecto a su propia línea base, centro de masa fuera de los pies, cadera bajando o acelerando bruscamente (≥ 2 criterios sostenidos 0.25 s) → `desequilibrio_pose`, riesgo ALTO (§4.7). |
+| Detectar **persona caída** | Clasificador de postura del Modelo v5 sobre el recorte de cada persona **y** seguro por reglas del esqueleto (manos a la altura de los pies, cabeza a la de la cadera, cuerpo tendido). Riesgo ALTO. |
+| Detectar **persona distraída** | Señal `distraccion` del esqueleto: muñeca junto a la nariz (≤ 0.6 torsos) con el brazo levantado, o un **celular** (COCO) a ≤ 1.2 torsos de la nariz. Riesgo MEDIO. |
+| Detectar **no uso del pasamanos** | Señal `sin_pasamanos` del esqueleto: con el **pasamanos dibujado** en el panel, ninguna mano a ≤ 0.45 torsos de la línea; sin dibujarlo, ninguna mano separada del cuerpo a la altura de la cintura/pecho. Riesgo MEDIO. |
+| Detectar **anomalías en la escalera** (objetos, estorbos) | YOLOv8s COCO: mochila, bolso, maleta, botella, libro, paraguas → `obstaculo_escalon` (MEDIO: riesgo a vigilar; el rojo queda para caídas y desequilibrio); mobiliario como contexto. Con zona dibujada, solo cuentan los objetos dentro de la escalera. |
+| Opción para ver la imagen en vivo **con mejora de calidad** | Casilla **«Mejora de calidad (Real-ESRGAN x4)»**: Real-ESRGAN x4 (`realesr-general-x4v3`) en un hilo propio. ~22 ms por cuadro en una RTX 5070 (~29 fps); ~76 ms en una GTX 1650 (la imagen mejorada se renueva ~13 veces por segundo). |
 | Solo vídeo en vivo | Se eliminaron las pestañas y rutas de imagen y vídeo **subidos** (`/api/detect`, `/api/video`) y el modelo de SR que solo usaban ellas. |
-| Funcionar en una **GTX 1650** | Perfil `baja_vram` automático: Real-ESRGAN en FP32 y entrada de 320 px. Pico medido con todo activo: **0.32 GB de VRAM** (§4.5). |
-| Integrar el **audio** del grupo de audio | `modulos/audio/` + pestaña **🎙 Audio**: todas sus funciones activas (§4.6). |
-| Integrar el **módulo de imagen** | `modulos/imagen/` + pestaña **🖼 Imagen**, que reemplaza a la antigua pestaña Imagen (§4.6). |
+| Funcionar en una **GTX 1650** | Perfil `baja_vram` automático: Real-ESRGAN en FP32, entrada de 320 px y esqueleto cada 3 fotogramas. Medido en una GTX 1650 real: motor a ~41 fps con 4 personas y **0.22 GB** de VRAM (§4.4, §4.5). |
+| Funcionar **sin tarjeta gráfica** | Perfil `cpu` automático: esqueleto ligero (YOLOv8n-Pose) y modelos exportados a **OpenVINO**, con el COCO en INT8 (§4.5). |
+| Instalar **sin escribir comandos** | `instalar.bat` / `instalar.sh` y acceso directo «Sistema Escaleras» (§2.0). |
+| Integrar el **audio** del grupo de audio | `modulos/audio/` + pestaña **Audio**: todas sus funciones activas (§4.6). |
+| Integrar el **módulo de imagen** | `modulos/imagen/` + pestaña **Imagen**, que reemplaza a la antigua pestaña Imagen (§4.6). |
 | Función interna para **parar el proyecto** | `Lifecycle.shutdown()`: botón «Detener sistema», `python -m backend --stop` o Ctrl+C (§3). |
 
-Además: alertas con evidencia fotográfica **anonimizada**, registro auditable,
-autenticación del panel y estado operativo visible.
+Además: **zona de escalera y pasamanos** dibujada en el panel, barra de
+**sensibilidad**, **sonido de alertas**, alertas con evidencia fotográfica
+**anonimizada**, registro auditable, autenticación del panel y estado
+operativo visible.
 
 ---
 
@@ -74,12 +129,36 @@ Requisitos: **Python 3.10 – 3.12**, Linux / WSL2 / macOS / Windows. GPU NVIDIA
 opcional (recomendada; mínimo probado: perfil de **GTX 1650, 4 GB**). Todo se instala **dentro de un entorno
 virtual**: no se ensucia el sistema.
 
-### 2.1 Instalación automática (Linux / WSL2)
+### 2.0 Instalador con doble clic (recomendado, cualquier máquina)
+
+```text
+Windows ............ doble clic en  instalar.bat
+Linux / WSL / Mac .. ./instalar.sh
+(añadir --cpu para forzar la versión sin GPU)
+```
+
+El instalador **comprueba cada paquete y solo instala lo que falta** (o no
+tiene la versión correcta), así que se puede repetir sin miedo:
+
+1. Descarga **uv** (gestor de Python de Astral) e instala **Python 3.12**: no
+   hace falta tener Python ni permisos de administrador.
+2. Crea el entorno `.venv` y detecta la GPU: **NVIDIA → PyTorch CUDA 12.8**;
+   sin GPU → PyTorch CPU + **OpenVINO** (2-4× más rápido en procesador).
+3. Comprueba e instala `requirements/` (base, módulos de audio e imagen).
+4. Descarga y verifica (SHA-256) los modelos, y hace un diagnóstico.
+5. Crea el **arrancador**: `iniciar.bat` / `iniciar.sh` y un acceso directo
+   **«Sistema Escaleras»** en el Escritorio (en WSL, en el Escritorio de
+   Windows). Doble clic → arranca el sistema y abre el panel en el navegador.
+
+**Todo queda dentro de la carpeta del proyecto** (`.tools/`, `.python/`,
+`.venv/`, `.cache/`): no toca el sistema y se borra borrando la carpeta.
+
+### 2.1 Instalación automática con setup.sh (Linux / WSL2)
 
 ```bash
 git clone https://github.com/AndyHHR1/Video-G-G.git
 cd Video-G-G
-git checkout expo
+git checkout modelo-v5
 
 scripts/setup.sh            # venv estándar  (.venv)
 # o bien
@@ -180,7 +259,7 @@ scripts/run.sh                       # equivalente a: python -m backend
 | `--profile baja_vram` | Forzar el perfil de GTX 1650 (`auto` lo elige solo) |
 | `--no-audio` / `--no-imagen` | Arrancar sin uno de los módulos aparte |
 | `--stop` | Detener un servidor que ya está corriendo y salir |
-| `--conf 0.3` | Umbral por defecto del detector |
+| `--conf 0.3` | Sensibilidad inicial (confianza mínima de persona; ver «Sensibilidad» abajo) |
 | `--set clave.sub=valor` | Cambiar cualquier valor de `configs/app.yaml` sin editarlo |
 | `--config otro.yaml` | Usar otra configuración (por ejemplo, otra escalera) |
 
@@ -195,16 +274,47 @@ PANEL_TOKEN="un-secreto-largo" scripts/run.sh --host 0.0.0.0
 
 **Pestañas del panel:**
 
-- **Cámara en vivo:** webcam del navegador. La casilla **«Mejora de calidad (Real-ESRGAN x4)»** activa la mejora en tiempo real (~29 fps). Sus alertas incluyen también las acústicas (marcadas «audio»).
-- **🎙 Audio** (módulo `modulos/audio`): micrófono en vivo con vúmetro y métricas (pisadas/s, factor de cresta, F0, pico RMS), sensibilidad alta/media/baja, pitido y notificaciones, demostración con la sesión simulada de `final.py` y análisis de un archivo **de audio**. Puede funcionar a la vez que la cámara.
-- **🖼 Imagen** (módulo `modulos/imagen`): fotografía o cámara; calidad óptica, preprocesamiento (adaptativo / original / CLAHE / gamma), personas y celulares (YOLO11n), articulaciones (YOLO11n-Pose) y el JSON completo. «Características del vídeo en vivo» lee el último fotograma del vídeo sin alterarlo.
+- **Cámara en vivo:** webcam del navegador. Arriba, **Conectar webcam** / **Detener** y **Configurar zona**; debajo, tres grupos de controles. Sus alertas incluyen también las acústicas (marcadas «audio»).
+  - **Detección → «Sensibilidad»** (barra, por defecto 0.20): ver la sección siguiente. Debajo de la barra el panel explica en una línea qué hace el valor elegido y qué se sacrifica.
+  - **Vídeo → «Mejora de calidad (Real-ESRGAN x4)»:** mejora en tiempo real (~29 fps en una RTX 5070; ~13 fps la imagen mejorada en una GTX 1650).
+  - **Vista y avisos → cuadros y esqueletos intermitentes:** aparecen ~3 s cuando entra alguien y 1.5 s cada 8 s; los riesgos (naranja/rojo) se ven siempre. Casilla **«Mostrar siempre cuadros y esqueletos»** para fijarlos. Las cajas son solo el recuadro con el color del riesgo; el detalle va en el panel lateral.
+  - **Vista y avisos → «Sonido de alertas»:** tres pitidos agudos si llega una alerta crítica, uno grave si es de precaución (solo en ese navegador; se activa con el primer clic en la página).
+  - **«Configurar zona»:** con la cámara conectada, marca con clics el **contorno de la escalera** y la(s) **línea(s) del pasamanos** y pulsa «Guardar zona». Desde entonces, las personas fuera de la escalera no generan riesgos ni alertas, solo cuentan como obstáculo los objetos dentro de ella y «sin pasamanos» se mide con la línea real (mano a ≤ 0.45 torsos). Se guarda en `configs/zona_local.json` (propia de cada instalación); «Borrar todo» + «Guardar zona» vuelve a analizar toda la imagen.
+
+**Sensibilidad: qué es y cómo funciona.** Es la **confianza mínima para
+aceptar que algo es una persona**. El detector COCO da a cada posible persona
+una puntuación de 0 a 1; solo las que superan la sensibilidad pasan al resto
+del sistema (postura, esqueleto, seguimiento y alertas). Se cambia en vivo
+desde el panel (se envía con cada fotograma como `conf`) y el valor inicial es
+`inference.conf` en `configs/app.yaml`. Solo afecta a las **personas**: los
+objetos, la escalera y la postura tienen sus propios umbrales fijos.
+
+| Valor | Qué hace | Qué se sacrifica |
+|---|---|---|
+| **0.05 – 0.10** · muy sensible | Detecta personas lejanas, pequeñas o tapadas por el pasamanos | Más detecciones falsas (sombras, abrigos colgados, objetos) y algo más de trabajo para el equipo: cada «persona» se clasifica y se sigue |
+| **0.15 – 0.25** · equilibrado (recomendado, 0.20) | Buen balance entre no perder personas y no inventarlas | Alguna persona muy lejana o muy tapada puede no detectarse |
+| **0.30 – 0.40** · estricto | Solo personas claras: menos detecciones falsas | Puede no ver a personas lejanas, de espaldas o tapadas, y por tanto no analizar su postura |
+| **0.45 – 0.60** · muy estricto | Solo personas claras y cercanas | Puede perder caídas de personas lejanas o tapadas: no recomendado para vigilancia |
+
+Medido en vivo con una escena de calle de ~16 personas (MOT15): a **0.05**
+salen ~17 por fotograma pero con picos de 28 (detecciones falsas); a
+**0.20**, ~16 estables; a **0.60**, ~8 (se pierde la mitad de la gente).
+
+Una persona que no se detecta no tiene postura, esqueleto asociado ni
+alertas; por eso, ante la duda, es mejor quedarse en el rango equilibrado y
+usar la **zona dibujada** para descartar a la gente que no está en la escalera.
+
+**Otras pestañas:**
+
+- **Audio** (módulo `modulos/audio`): micrófono en vivo con vúmetro y métricas (pisadas/s, factor de cresta, F0, pico RMS), sensibilidad alta/media/baja, pitido y notificaciones, demostración con la sesión simulada de `final.py` y análisis de un archivo **de audio**. Puede funcionar a la vez que la cámara.
+- **Imagen** (módulo `modulos/imagen`): fotografía o cámara; calidad óptica, preprocesamiento (adaptativo / original / CLAHE / gamma), personas y celulares (YOLO11n), articulaciones (YOLO11n-Pose) y el JSON completo. «Características del vídeo en vivo» lee el último fotograma del vídeo sin alterarlo.
 - **Clases:** leyenda de clases y su relación con los requisitos.
 
 **Detener el sistema** (función interna de parada, `backend/services/lifecycle.py`):
 
 | Cómo | Qué hace |
 |---|---|
-| Botón **«⏻ Detener sistema»** del panel | Cierra en el navegador cámara, micrófono y cámara de Imagen; luego `POST /api/system/stop` |
+| Botón **«Detener sistema»** del panel | Pide confirmación en un diálogo propio (explica que mientras tanto no se vigila la escalera y cómo volver a encenderlo); al confirmar cierra en el navegador cámara, micrófono y cámara de Imagen y llama a `POST /api/system/stop` |
 | `python -m backend --stop` | Pide la parada a un servidor en marcha (usa `PANEL_TOKEN` si está definido) |
 | Ctrl+C / `SIGTERM` | Misma parada ordenada desde la consola |
 
@@ -234,6 +344,7 @@ flowchart TB
     end
     subgraph API["backend/api/  — HTTP (Flask)"]
         AN["analysis.py<br/>/api/frame · /api/stream<br/>(solo en vivo)"]
+        ZN["zone.py<br/>/api/zona"]
         AL["alerts.py<br/>/api/alerts · ZIP · borrar"]
         SY["system.py<br/>/ · /api/health · /api/system/stop"]
         AU["auth.py<br/>PANEL_TOKEN"]
@@ -249,10 +360,12 @@ flowchart TB
         IMG["imagen/<br/>/api/imagen/*"]
     end
     subgraph CORE["núcleo"]
-        ENG["perception/engine.py<br/>RiskEngine.step()"]
-        DET["perception/detectors.py<br/>COCO + Modelo S7 v4"]
-        POSE["perception/pose.py<br/>MediaPipe Pose"]
+        ENG["perception/engine.py<br/>RiskEngine.step() + planificador"]
+        DET["perception/detectors.py<br/>COCO + Modelo v5"]
+        ACC["perception/accel.py<br/>OpenVINO (solo CPU)"]
+        POSE["perception/skeleton/<br/>YOLOv8-Pose por persona<br/>equilibrio · postura · señales"]
         TRK["perception/tracking.py<br/>IoU tracker"]
+        ZON["perception/zone.py<br/>escalera + pasamanos"]
         ALM["perception/alerts.py<br/>persistencia + evidencia"]
         SR["enhancement/<br/>Real-ESRGAN x4"]
         PRV["privacy/anonymizer.py<br/>Ley 29733"]
@@ -267,9 +380,11 @@ flowchart TB
     AUD -. "fuente de alertas" .-> AL
     IMG -. "lee el último resultado" .-> INF
     AN --> INF & LE & VIO
+    ZN --> ZON
     INF --> ENG & SR & RND
     LE --> SR
-    ENG --> DET & POSE & TRK & ALM
+    ENG --> DET & POSE & TRK & ZON & ALM
+    DET & POSE -.-> ACC
     ALM --> PRV
     ALM --> OUT
     CFG -.-> SV & CORE
@@ -279,11 +394,11 @@ flowchart TB
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
 | Presentación | `frontend/` | Panel web (HTML + JS). No contiene lógica de visión. |
-| API | `backend/api/` | Traducir HTTP ↔ llamadas a servicios. Validar entradas. Autenticación. |
+| API | `backend/api/` | Traducir HTTP ↔ llamadas a servicios. Validar entradas (también la zona dibujada). Autenticación. |
 | Servicios | `backend/services/` | Concurrencia: hilo de inferencia, hilo de SR en vivo, cámara, ciclo de vida (parada). |
-| Hardware | `backend/hardware.py` | Detecta la GPU y aplica el perfil `baja_vram` (GTX 1650). |
+| Hardware | `backend/hardware.py` | Detecta la GPU y aplica el perfil `normal`, `baja_vram` (GTX 1650) o `cpu` (sin GPU). |
 | Módulos aparte | `modulos/audio/`, `modulos/imagen/` | Audio e imagen de los otros grupos. Se cargan aislados: si fallan, el vídeo sigue. |
-| Percepción | `backend/perception/` | Motor de riesgo: detectores, pose, seguimiento, persistencia, alertas. |
+| Percepción | `backend/perception/` | Motor de riesgo: planificador, detectores (Modelo v5 + COCO), esqueletos, zona, seguimiento, persistencia, alertas; OpenVINO en CPU. |
 | Mejora | `backend/enhancement/` | Superresolución Real-ESRGAN (arquitecturas en PyTorch puro). |
 | Privacidad | `backend/privacy/` | Anonimización de rostros antes de escribir cualquier imagen. |
 | Dibujo | `backend/rendering/` | Cajas, etiquetas y codificación JPEG. |
@@ -311,58 +426,113 @@ Claves del diseño:
 - **Un único hilo CUDA para la inferencia.** Flask atiende cada petición en un hilo nuevo y CUDA tiene que reenlazar su contexto en cada uno (medido: 82 ms frente a 29 ms). Todos los modelos viven en un hilo persistente y las peticiones le encolan trabajo.
 - **Modo asíncrono en vivo.** La petición devuelve al instante el último resultado y el motor sigue a su ritmo: el navegador nunca espera a la inferencia.
 - **La mejora va en paralelo.** La superresolución no pasa por el hilo de detección; corre en su propio hilo y se empareja por `frame_id`.
-- **Cadencias coprimas.** Cada etapa se ejecuta cada N fotogramas (pose 8, personas 6, escalera 13, obstáculos 11, clasificación 6) y reutiliza su último resultado entre medias; al ser coprimas casi nunca coinciden en el mismo fotograma y el coste es estable.
+- **Cadencias + planificador.** Cada etapa pesada tiene su cadencia (personas cada 6 fotogramas, esqueleto cada 2 —3 en GTX 1650, 4 en CPU—, escalera cada 13, obstáculos cada 11) y reutiliza su último resultado entre medias. Además, el planificador ejecuta **como mucho una etapa pesada por fotograma** (la más atrasada; a igualdad, personas → esqueleto → escalera → obstáculos), así que no se suman en picos. Medido con la misma carga: p95 de 130-224 ms a 85-112 ms. La postura se clasifica cuando se refrescan las cajas de personas, en un solo lote.
+- **El pintado es monótono.** El navegador nunca vuelve a un fotograma más viejo que el que ya mostró (antes el vídeo «retrocedía» al repetirse un `frame_id`).
 
 ### 4.3 Pipeline de `RiskEngine.step()`
 
 ```
-fotograma ─► 1 personas (YOLOv8s COCO) ──────────────┐
-          ─► 2 escalera (Modelo S7 v4) ──────────────┤
-          ─► 3 pose (MediaPipe) → señales ───────────┤
-          ─► 4 objetos (YOLOv8s COCO) ───────────────┤
-                                                     ▼
-          5 postura por persona: geometría de pose (si es la persona emparejada)
-                                 o recorte → Modelo S7 v4
+fotograma ─► planificador: como mucho UNA etapa pesada por fotograma
+          ─► 1 personas (YOLOv8s COCO, conf = «Sensibilidad») ──────┐
+          ─► 2 escalera (Modelo v5 · YOLO11n) ──────────────────────┤
+          ─► 3 esqueletos (YOLOv8s-Pose + ByteTrack): equilibrio,   │
+               seguro de postura por reglas ────────────────────────┤
+          ─► 4 objetos (YOLOv8s COCO) ──────────────────────────────┤
+                                                                    ▼
+          5 postura de cada persona: recortes en un lote → Modelo v5 · YOLO11n-cls
+          5b señales por esqueleto → caja de su persona:
+             distracción (mano o celular junto a la cara) · sin pasamanos
+             (contra la línea dibujada, o aproximado)          (RQF02-2, RQF02-3)
           6 seguimiento IoU → identidad estable (RQF05)
-            caída por recorte: MEDIO «REVISAR» hasta 3 fotogramas seguidos → ALTO
-          7 celular junto a la cara → distracción (RQF02-3)
+            seguro del esqueleto: impone una caída o veta la del recorte
+            caída solo por recorte: MEDIO «REVISAR» hasta 3 fotogramas → ALTO
+            pérdida de equilibrio del esqueleto → ALTO
+            zona: personas fuera de la escalera → sin riesgo ni alerta
           8 persistencia por severidad + histéresis + cooldown → alerta (RQF06-07)
           9 veredicto BAJO / MEDIO / ALTO + estado OPERATIVO / DEGRADADO
 ```
 
-### 4.4 Rendimiento medido (RTX 5070 Laptop, 8 GB, WSL2)
+### 4.4 Rendimiento medido
+
+**GTX 1650 real** (4 GB, Turing, portátil con Intel Core i5-11320H, WSL2,
+noviembre de 2026). `tools/bench_engine.py` con la imagen de ejemplo
+`bus.jpg` de Ultralytics (4 personas, 810×1080) repetida como vídeo, 240
+fotogramas medidos tras 20 de calentamiento:
 
 | Medida | Valor |
 |---|---|
-| Motor completo, 4 personas, 960×540 | **34 fps** (p50 27 ms, p95 42 ms) |
+| Motor completo, perfil `baja_vram` (automático) | **40.6 fps** · media 24.6 ms · p50 25.7 ms · p95 66.3 ms |
+| Motor completo, perfil `normal` forzado | 34.1 fps · media 29.3 ms · p95 69.8 ms |
+| Etapas (media por fotograma, `baja_vram`) | personas 4.0 · escalera 1.6 · esqueleto 10.8 · obstáculos 2.0 · postura 6.0 ms |
+| Pico de VRAM del motor | **0.22 GB** |
+| Real-ESRGAN en vivo, entrada 320 px, FP32 (`baja_vram`) | **76 ms** por cuadro (~13 fps de imagen mejorada) |
+| Real-ESRGAN, entrada 320 px, FP16 | 357 ms (≈ 5× más lento: por eso `baja_vram` usa FP32) |
+| Real-ESRGAN, entrada 480 px, FP32 | 174 ms |
+| Solo procesador (mismo equipo, perfil `cpu` + OpenVINO) | 9.0 fps · p50 52.7 ms · p95 499 ms |
+
+**RTX 5070 Laptop** (8 GB, WSL2), medidas del desarrollo:
+
+| Medida | Valor |
+|---|---|
+| Motor completo, 15-20 personas (`bench_engine.py`, secuencia de peatones de `stairs_fallhuman`) | **34.8 fps** (antes del cambio de etapas vacías: 24.7) |
+| Solo CPU con la misma carga (OpenVINO, COCO en INT8) | ~18.8 fps |
 | Respuesta de `/api/frame` (asíncrono) | p50 4–5 ms |
-| Cámara en vivo con «SR en vivo» | **~29 fps**, imagen mejorada en cada respuesta |
+| Cámara en vivo con «Mejora de calidad» | **~29 fps**, imagen mejorada en cada respuesta |
 | Real-ESRGAN `general-x4v3`, 480→1920 px, FP16 | 22 ms (FP32: 50 ms) |
-| Perfil GTX 1650 (FP32, 320 px), todo activo, GPU limitada a 3.6 GB | Real-ESRGAN 19 ms/cuadro · pico **0.32 GB** de VRAM |
 | Módulo de audio (detector por reglas + MLP), bloque de 500 ms | ~165 ms de CPU por bloque |
 | SR anterior (ONNX + onnx2torch, 320 px) | ~460 ms → ~2 fps |
 | Anonimización de una evidencia | ~15 ms (solo en fotogramas con alerta) |
 
-### 4.5 GTX 1650 (4 GB): perfil `baja_vram`
+La vista en vivo no depende de estas cifras: el navegador muestra la cámara a
+su ritmo y el motor analiza en paralelo (§4.2). Las cifras de la GTX 1650 son
+con una sola imagen repetida; con más personas o una escena real serán algo
+peores.
 
-La GTX 1650 es Turing (`sm_75`) con 4 GB y sin Tensor Cores. La build
-`torch 2.11.0+cu128` del proyecto ya trae kernels para `sm_75`, así que no hace
-falta otra instalación. `backend/hardware.py` detecta la GPU al arrancar y, si
-tiene ≤ 4.5 GB o es una GTX 16xx, aplica el perfil `baja_vram`
-(`configs/app.yaml → hardware`):
+### 4.5 Perfiles de hardware: `normal`, `baja_vram` (GTX 1650) y `cpu`
 
-| Ajuste | Normal | `baja_vram` | Por qué |
+`backend/hardware.py` detecta el equipo al arrancar y elige el perfil
+(`configs/app.yaml → hardware.profile: auto`):
+
+| Equipo | Perfil |
+|---|---|
+| GPU NVIDIA con > 4.5 GB | `normal` |
+| GPU con ≤ 4.5 GB o serie GTX 16xx / 10xx / MX | `baja_vram` |
+| Sin GPU NVIDIA (o `--device cpu`) | `cpu` |
+
+**GTX 1650 (`baja_vram`).** Es Turing (`sm_75`) con 4 GB y sin Tensor Cores.
+La build `torch 2.11.0+cu128` del proyecto ya trae kernels para `sm_75`, así
+que no hace falta otra instalación (controlador NVIDIA ≥ 570).
+
+| Ajuste | `normal` | `baja_vram` | Por qué |
 |---|---|---|---|
-| `enhancement.half` (FP16 en Real-ESRGAN) | sí | **no** | Las GTX 16xx tienen fallos conocidos con media precisión (NaN / imagen negra) |
-| `enhancement.live.input_max` | 480 px | **320 px** | ~2.2× menos trabajo de SR: deja GPU libre para la detección |
-| Detección (S7 v4, 640 px) | igual | igual | El modelo se entrenó a 640 px y **no se reentrena** |
-| Modelos de imagen (YOLO11) | carga en el primer uso | igual | No ocupan VRAM hasta que se usa la pestaña Imagen |
+| `enhancement.half` (FP16 en Real-ESRGAN) | sí | **no** | Las GTX 16xx van mal con media precisión. Medido en una GTX 1650 real: FP16 357 ms frente a FP32 76 ms por cuadro |
+| `enhancement.live.input_max` | 480 px | **320 px** | Medido: 174 → 76 ms por cuadro; deja GPU libre para la detección |
+| `skeleton.every` | 2 | **3** | El esqueleto es la etapa más cara; a 10 Hz las velocidades siguen siendo fiables porque usan el tiempo real |
+| Modelo v5 (escalera 512 px, postura 224 px) | igual | igual | Ya es ligero (YOLO11n / YOLO11n-cls) y se entrenó a esas resoluciones |
 
-Además se quitó el modelo grande `RealESRGAN_x4plus` (16.7 M parámetros), que
-solo servía a las imágenes/vídeos subidos. Medido en esta máquina con el perfil
-forzado y la GPU limitada a 3.6 GB (`torch.cuda.set_per_process_memory_fraction`):
-vídeo en vivo + mejora + módulo Imagen = **0.32 GB** de pico. El perfil se puede
-forzar con `--profile baja_vram` o desactivar con `--profile normal`.
+Medido en la GTX 1650: motor a ~41 fps con 4 personas y **0.22 GB** de VRAM
+(§4.4). Se quitó además el modelo grande `RealESRGAN_x4plus` (16.7 M
+parámetros), que solo servía a las imágenes y vídeos subidos.
+
+**Sin GPU (`cpu`).** El esqueleto YOLOv8s-Pose era la mitad del coste en
+procesador, así que el perfil usa **YOLOv8n-Pose a 480 px cada 4 fotogramas**
+y obstáculos cada 17. Además, los modelos se exportan la primera vez a
+**OpenVINO** (`backend/perception/accel.py`) y el COCO que localiza personas,
+el más pesado, se cuantiza a **INT8**:
+
+| Modelo (mediana por inferencia, CPU) | PyTorch | OpenVINO |
+|---|---|---|
+| escalera_v5 (512 px) | 173 ms | 49 ms |
+| postura_v5 (224 px) | 56 ms | 17 ms |
+| COCO yolov8s (512 px) | 343 ms | 192 ms (INT8: 87 ms) |
+| YOLOv8n-Pose (480 px) | 313 ms | 79 ms |
+
+El INT8 no cambia la detección de personas (en coco128, mAP@0.5 de la clase
+persona 0.800 → 0.803). La mejora Real-ESRGAN se desactiva en CPU (no llega a
+tiempo real).
+
+El perfil se fuerza con `--profile baja_vram` / `--profile normal`, o con
+`--set hardware.profile=cpu`.
 
 ### 4.6 Módulos aparte: audio e imagen
 
@@ -407,8 +577,9 @@ El único cambio a su código es que los modelos se cargan en el primer uso desd
 
 `backend/perception/skeleton/` — pensado para **cámara alta en diagonal (vista
 picada), varias personas y un pasamanos que tapa parte del cuerpo**. Corre
-dentro del motor de riesgo (etapa 3b, cada `skeleton.every` fotogramas) junto a
-MediaPipe, que sigue dando las señales de pasamanos y distracción.
+dentro del motor de riesgo (etapa 3, cada `skeleton.every` fotogramas) y da,
+**por cada persona**, el equilibrio, el seguro de postura y las señales de
+pasamanos y distracción (`signals.py`), que antes venían de MediaPipe Pose.
 
 | Paso | Archivo | Qué hace |
 |---|---|---|
@@ -418,6 +589,25 @@ MediaPipe, que sigue dando las señales de pasamanos y distracción.
 | Equilibrio | `balance.py` | Votos de 5 criterios + persistencia + enfriamiento; un criterio que no se puede ver (tobillos tapados) no vota. |
 | Orquestación | `analyzer.py` | Estado por identidad; olvida IDs no vistos en `forget_s`. |
 | Morfología | `morphology.py` | **Omitida** por defecto: medida, no mejora (ver abajo). |
+| **Seguro de postura** | `posture_rules.py` | Reglas geométricas **independientes del modelo**, por persona (ver abajo). |
+
+**Seguro de postura por reglas (independiente del modelo).** Cada esqueleto
+se clasifica también con reglas sobre sus puntos, en torsos de esa persona
+(`configs/app.yaml → skeleton.postura`):
+
+| Veredicto | Criterios |
+|---|---|
+| **Caído** (≥ 3, o 2 si uno es de cuerpo tendido) | manos a la altura de los pies · cabeza a la altura de la cadera · puntos más anchos que altos · eje hombros→tobillos casi horizontal |
+| **Postura incorrecta** (≥ 2) | cadera a la altura de las rodillas · **ambas** rodillas dobladas · cadera y tobillos juntos |
+| **De pie** | ningún criterio y cabeza, cadera, rodillas y tobillos visibles a su altura normal |
+
+Funciona como seguro en los dos sentidos (`RiskEngine._link_posture`): si el
+esqueleto ve una caída y el modelo no, gana el esqueleto (ALTO); si el modelo
+ve una caída en el recorte pero el esqueleto está claramente de pie, gana el
+esqueleto (de pie, sin alerta). Un criterio que no se ve (pasamanos) no vota, y el
+estado debe sostenerse (0.6 s caído, 1 s postura) para confirmarse.
+Agacharse a recoger algo (manos a los pies, cabeza a la cadera, cuerpo no
+tendido) no cuenta como caída; subir un escalón dobla una sola rodilla.
 
 **Vista picada.** La vertical de la imagen no es la del mundo. Dos defensas:
 (1) el ángulo del tronco se compara con la **línea base propia** de cada
@@ -443,8 +633,10 @@ puntos son mixtos y pequeños (como mucho ±0.02–0.04). Por eso
 `skeleton.morphology: "off"`. Para comprobarlo con el vídeo real de la
 escalera: `python tools/eval_morfologia_pose.py video.mp4`.
 
-**Coste.** ~26 ms por pasada de YOLOv8s-Pose (RTX 5070, perfil de GTX 1650,
-cada 3 fotogramas); con todo activo, pico de **0.36 GB** de VRAM.
+**Coste.** En una GTX 1650 real, con el perfil `baja_vram` (cada 3
+fotogramas), el esqueleto cuesta de media **10.8 ms por fotograma** y el motor
+completo usa 0.22 GB de VRAM (§4.4). En CPU se usa YOLOv8n-Pose con OpenVINO
+(§4.5).
 
 **Dibujo.** En vivo el navegador pinta huesos por color (cabeza, brazos,
 tronco, piernas), puntos rellenos (vistos) o huecos/discontinuos (mantenidos
@@ -458,67 +650,60 @@ masa).
 
 ## 5. Arquitectura de los modelos
 
-El sistema combina **cuatro redes**. Solo la primera es propia del proyecto.
+El sistema combina varias redes. Solo las dos del Modelo v5 son propias del
+proyecto.
 
-### 5.1 Modelo S7 v4 — detector propio (YOLOv8s, 6 clases)
+### 5.1 Modelo v5 — escalera + postura (rama `modelo-v5`)
 
-`models/detector/escaleras_s7_v4.pt` · SHA-256 `b6a04f2f…d7ed` · release
-[`v1.2.0-escaleras-v4`](https://github.com/AndyHHR1/Video-G-G/releases/tag/v1.2.0-escaleras-v4).
-**Es el modelo definitivo: en esta rama no se reentrena ni se modifica.**
+Entrenado solo con [`stairs_fallhuman`](https://huggingface.co/datasets/andres31416/stairs_fallhuman)
+(`training/prepare_v5.py`, `training/train_v5.py`). Sustituye al Modelo S7 v4
+(YOLOv8s de 6 clases, que se conserva en la rama `expo`). El motor usaba el
+modelo propio para dos tareas distintas, así que v5 son **dos redes pequeñas**:
 
-| Bloque | Detalle |
-|---|---|
-| Backbone | CSPDarknet con bloques **C2f** (convoluciones 3×3 + concatenación de gradientes parciales) y **SPPF** al final para campo receptivo amplio. |
-| Neck | **PAN-FPN**: fusiona mapas a 3 escalas (strides 8, 16, 32) arriba-abajo y abajo-arriba, para personas cercanas y lejanas. |
-| Head | **Anchor-free y desacoplado**: ramas separadas para caja (DFL, *Distribution Focal Loss*) y clase (BCE). |
-| Tamaño | 11.1 M parámetros · ~28.6 GFLOPs a 640 px · 22 MB |
-| Entrada | 640×640 (letterbox) |
-| Clases | `0 persona_caido` · `1 persona_sentado` · `2 persona_erguida` · `3 escalera` · `4 persona` · `5 persona_desequilibrio` |
+| Modelo | Tarea | Base · entrada | Test (nunca visto) | GPU / CPU | Tamaño |
+|---|---|---|---|---|---|
+| `models/detector/escalera_v5.pt` | detectar `escalera` en el fotograma | YOLO11n · 512 px | mAP@0.5 **0.802** · P 0.79 · R 0.77 | 11 / 26 ms | 5.5 MB |
+| `models/detector/postura_v5.pt` | postura del recorte de cada persona | YOLO11n-cls · 224 px | recall caído **95 %** · sentado **89 %** · erguido **99 %** (media 94.3 %) | 7 / 10 ms | 3.2 MB |
 
-**Cómo se obtuvo (historia, no se repite aquí):**
+* **Postura por clasificador de recortes**: COCO ya encuentra a la persona; v4
+  pasaba cada recorte por un detector completo a 640 px. Ahora todas las
+  personas se clasifican en un solo lote.
+* **Peatones de MOT15 como `persona_erguida`**: en v4 eran una clase `persona`
+  aparte que competía con `persona_erguida`.
+* Variantes `s` probadas y descartadas (postura-s: media 89.4 %, sobreajusta;
+  escalera-s: +2.5 puntos de mAP al doble de coste en CPU).
+* `persona_desequilibrio` (pre-caída) no tiene datos en el dataset: la detecta
+  el esqueleto (§4.7).
 
-1. **Base v3 (`models/base/yolov8s_zoom_v3.pt`)**: YOLOv8s COCO afinado con Fall Detection Dataset, Stairs, MOT15 y Le2i (clase pre-caída), más variantes de primer plano por recorte. Scripts en `training/`.
-2. **Fine-tuning v4**: a partir de la base v3, con fotogramas de los vídeos de escaleras UPAO (`data/Escaleras/Estándar` → train/val/test **por vídeo**, sin fuga; `data/Escaleras/Extra` → solo train), pseudo-etiquetados con el modelo base. Configuración en `training/configs/train_escaleras_v4.yaml`: 100 épocas, 640 px, batch 8, `lr0=3e-4` con coseno, `dropout=0.2`, `mixup=0.15`, `cutmix=0.1`, sin `auto_augment`, *early stopping* de 25 épocas.
-
-**Métricas (de `models/detector/escaleras_s7_v4.metrics.json`):**
-
-| Partición | Precision | Recall | **mAP@0.5** | mAP@0.5:0.95 |
-|---|---|---|---|---|
-| val | 0.665 | 0.786 | **0.776** | 0.635 |
-| test | 0.645 | 0.650 | **0.768** | 0.662 |
-
-| Clase | mAP@0.5 val | mAP@0.5 test |
-|---|---|---|
-| persona_caido | 0.737 | — (no hay ejemplos en test) |
-| persona_sentado | 0.551 | 0.995 |
-| persona_erguida | 0.728 | 0.698 |
-| escalera | 0.989 | 0.995 |
-| persona | 0.873 | 0.383 |
-
-RQNF10 (mAP@0.5 > 75 %) **se cumple** en val y en test. Advertencia honesta:
-el test de los vídeos UPAO es pequeño y no contiene caídas reales, por eso la
-caída se confirma también por **geometría de pose** y nunca solo por el modelo.
+Advertencia honesta: el test de postura es pequeño (41 caído, 18 sentado, 15
+de pie de fotos de stock + 150 peatones) y no incluye la vista en diagonal de
+la escalera real; la caída se sigue confirmando por **geometría de pose** y
+por persistencia temporal, nunca solo por el modelo.
 
 ### 5.2 YOLOv8s COCO — personas y objetos
 
-`models/coco/yolov8s.pt` (Ultralytics, 80 clases COCO). Misma arquitectura que
-5.1. Se usa para **localizar personas** (en escenas reales de escalera el modelo
+`models/coco/yolov8s.pt` (Ultralytics, 80 clases COCO; en CPU se ejecuta con
+OpenVINO en INT8, §4.5). Se usa para **localizar personas** (en escenas reales de escalera el modelo
 propio daba 0.08 de confianza donde COCO daba 0.92) y para detectar **objetos
-sobre los escalones**. Reparto: *COCO decide dónde hay gente; el Modelo S7 v4
+sobre los escalones**. Reparto: *COCO decide dónde hay gente; el Modelo v5
 decide qué postura tiene*.
 
-### 5.3 MediaPipe Pose (BlazePose, variante *lite*)
+### 5.3 YOLOv8-Pose — esqueleto de cada persona (sustituye a MediaPipe Pose)
 
-Detector de persona + regresor de **33 puntos corporales** en modo *tracking*
-(20 ms frente a 41 ms en modo imagen). Corre en CPU (XNNPACK). De los puntos se
-derivan: inclinación del eje tobillo-cadera, altura de la cabeza sobre la
-cadera, posición de muñecas respecto a hombros y cara. Umbrales medidos:
+17 puntos COCO por persona con identidad (ByteTrack). De ellos salen el
+equilibrio (§4.7), el seguro de postura y las señales de conducta
+(`skeleton/signals.py`, distancias en torsos de cada persona):
 
-| Postura | Regla |
+| Señal | Regla |
 |---|---|
-| caído | inclinación > 25° **o** cabeza/eje < 0.55 |
-| pérdida de equilibrio | inclinación > 12° **o** cabeza/eje < 0.75 |
-| erguido | resto |
+| distracción | muñeca junto a la cara con el brazo levantado, o teléfono (COCO) junto a la nariz |
+| sin pasamanos | hay escalera en la escena y ninguna mano se separa del cuerpo a la altura de la cintura/pecho |
+
+**Por qué se retiró MediaPipe Pose del motor:** describe **una sola persona
+por fotograma** y, con varias, emparejaba su pose con la caja equivocada.
+Medido con peatones reales de MOT15: 168 de 192 caídas falsas venían de ahí;
+sin MediaPipe, las caídas falsas bajaron a 25 y los «desequilibrios» falsos
+de 76 a 0. MediaPipe **Face** se sigue usando para anonimizar (§8).
 
 ### 5.4 Real-ESRGAN x4 — mejora de calidad
 
@@ -552,12 +737,19 @@ resultado pareciera una foto real.
 | Detección de riesgos (RQF02) | `perception/engine.py` | Ver §4.3. |
 | Seguro vs riesgo (RQF03) | `engine.py` | BAJO / MEDIO / ALTO por persona y veredicto global. |
 | Umbrales (RQF04) | `configs/app.yaml → thresholds` | 0.75 / 0.85 informativos; puerta de alerta 0.35 (ver §7). |
-| Seguimiento (RQF05) | `perception/tracking.py` | IoU > 0.25, oclusión 1 s. |
+| Seguimiento (RQF05) | `perception/tracking.py` + `skeleton/estimator.py` | Cajas: IoU > 0.25, oclusión 1 s. Esqueletos: ByteTrack (Kalman, ~3 s de oclusión). |
+| Postura por persona | `perception/detectors.py` + `skeleton/posture_rules.py` | Clasificador del Modelo v5 en lote + seguro por reglas del esqueleto (§4.7). |
+| Pasamanos y distracción (RQF02-2/3) | `skeleton/signals.py` | Reglas sobre los 17 puntos de cada persona, en torsos (§1). |
+| Zona de escalera y pasamanos | `perception/zone.py` + `api/zone.py` | Polígono y líneas dibujados en el panel → `configs/zona_local.json`. |
+| Sensibilidad | `engine.conf` | Confianza mínima de persona del COCO, cambiada en vivo desde el panel (§3). |
+| Planificador | `perception/engine.py:_schedule` | Una etapa pesada por fotograma (§4.2). |
+| Aceleración en CPU | `perception/accel.py` | Exporta a OpenVINO la primera vez; COCO en INT8. |
 | Persistencia (RQF06) | `perception/alerts.py` | ALTO 1.2 s, MEDIO 0.6 s, histéresis 1 s, cooldown 15 s. |
 | Alerta con evidencia (RQF07) | `perception/alerts.py` | Fotograma **anotado y anonimizado** + línea JSON. |
 | Panel (RQF08) | `frontend/` + `api/alerts.py` | Lista, borrado individual/selección/todas, ZIP. |
 | Mejora de vídeo en vivo | `services/live_enhancer.py` | Hilo propio, FP16 (FP32 en GTX 16xx), caché por `frame_id`. |
-| Perfil GTX 1650 | `backend/hardware.py` | §4.5. |
+| Perfiles GTX 1650 y CPU | `backend/hardware.py` | §4.5. |
+| Instalador y arrancador | `instalar.bat` / `instalar.sh` → `tools/install.py`, `tools/launch.py` | §2.0. |
 | Parada del sistema | `services/lifecycle.py` + `/api/system/stop` | Pasos de parada registrados por cada servicio y módulo; ver §3. |
 | Audio | `modulos/audio/` | §4.6. |
 | Imagen | `modulos/imagen/` | §4.6. |
@@ -574,19 +766,25 @@ resultado pareciera una foto real.
 
 | Decisión | Por qué |
 |---|---|
-| **No reentrenar el modelo** | El Modelo S7 v4 ya supera RQNF10 (0.776/0.768) y es el entregable estable. Las mejoras de esta rama son de sistema, no de pesos. |
+| **Modelo v5: detector de escalera + clasificador de postura** | El motor solo usaba el modelo propio para la escalera y para la postura del recorte de cada persona; un clasificador es la herramienta correcta para lo segundo y cuesta una fracción (§5.1). |
+| **Esqueleto YOLOv8-Pose en lugar de MediaPipe Pose** | MediaPipe ve una persona por fotograma y emparejaba su pose con la caja equivocada: con peatones de MOT15, caídas falsas de 192 a 25 y desequilibrios falsos de 76 a 0 (§5.3). |
+| **Seguro de postura por reglas del esqueleto** | Ni el modelo ni el esqueleto deciden solos una caída: cada uno puede corregir al otro (§4.7). |
+| **Planificador: una etapa pesada por fotograma** | Las cadencias coincidían y se sumaban en picos; p95 de 130-224 ms a 85-112 ms. |
+| **Zona dibujada por el usuario** | La posición real de la escalera y del pasamanos no se puede deducir bien de la imagen; con ella se descarta a quien no está en la escalera y el pasamanos deja de ser una aproximación. |
+| **Objetos en la escalera = MEDIO** | Son un riesgo a vigilar; el rojo queda para caídas y pérdida de equilibrio. |
+| **OpenVINO (+ INT8 en el COCO) en CPU** | Sin GPU, PyTorch era demasiado lento (motor 4.7 fps); con OpenVINO e INT8, ~18.8 fps con la misma carga. |
+| **Instalador con uv y todo dentro de la carpeta** | Que cualquiera lo instale con doble clic, sin Python previo ni permisos de administrador, y lo desinstale borrando la carpeta. |
 | **Real-ESRGAN `general-x4v3` para el vivo** | Es de la misma familia Real-ESRGAN pero compacto: 22 ms/cuadro frente a ~460 ms de la versión anterior. Permite ver el vídeo mejorado fluido. |
 | **Solo vídeo en vivo** | Pedido del cliente: se quitaron imagen y vídeo subidos y el modelo de SR que solo ellos usaban. |
 | **Audio e imagen como módulos aparte** (`modulos/`) | Pedido: integrar el trabajo de los otros grupos sin interferir en el vídeo. Se cargan aislados y el vídeo no los importa. |
 | **Detector por reglas + MLP de audio en paralelo** | El grupo dejó activo el detector de `final.py` y el MLP solo en scripts; para que todas sus funciones estén activas corren los dos sobre el mismo audio. |
 | **scikit-learn 1.7.2** para el MLP de audio | El grupo fijó 1.9.1, que exige Python ≥ 3.11; 1.7.2 carga el mismo modelo con salidas idénticas (probado). |
 | **Arquitecturas en PyTorch puro** en vez de `basicsr`/`realesrgan` | Esos paquetes importan `torchvision.transforms.functional_tensor`, eliminado en torchvision 0.26; romperían el entorno. Son ~100 líneas y cargan los pesos oficiales con `strict=True`. |
-| **FP16 en la SR** | Medido: diferencia máxima 2/255 frente a FP32 y el doble de rápido. |
+| **FP16 en la SR (FP32 en GTX 16xx)** | En RTX: diferencia máxima 2/255 frente a FP32 y el doble de rápido. En una GTX 1650 real, FP16 es ~5× más lento (357 frente a 76 ms), por eso `baja_vram` usa FP32. |
 | **SR en hilo propio, emparejada por `frame_id`** | La detección no se frena y las cajas coinciden con la imagen mejorada. |
 | **COCO localiza, el modelo propio clasifica** | En escenas reales de escalera COCO encuentra a la persona (0.92) cuando el propio no (0.08). |
-| **La geometría de pose manda sobre el recorte** | Medido en test: de pie 64 % vs 31 %, caído 93 % vs 78 %. |
-| **Caída por recorte = «REVISAR» hasta 3 fotogramas** | El recorte confundía personas de pie con caídas; sin confirmación temporal no se emite ALTO. |
-| **Tracker IoU propio** en vez de ByteTrack | ByteTrack arrastra estado interno entre llamadas de forma frágil; el IoU propio es explícito y suficiente para una cámara fija. |
+| **Caída por recorte = «REVISAR» hasta 3 fotogramas** | El recorte puede confundir personas de pie con caídas; sin confirmación temporal (o del esqueleto) no se emite ALTO. |
+| **Tracker IoU propio para las cajas; ByteTrack para los esqueletos** | Para las cajas de una cámara fija basta un IoU explícito; los esqueletos necesitan el filtro de Kalman de ByteTrack para sostener la identidad mientras el pasamanos o otra persona los tapa. |
 | **Puerta de alerta 0.35** (no 0.75/0.85) | Las confianzas reales del detector caen entre 0.2 y 0.9 (mediana de caída 0.39): con 0.75 **no salía ninguna alerta**. |
 | **Persistencia 1.2 s / 0.6 s** (no > 3 s) | Una caída dura ~1 s; con 3 s solo se avisaba cuando la persona llevaba rato en el suelo. |
 | **Flask + hilo único** | Sencillo y suficiente para una cámara; evita el coste de reenlazar CUDA por hilo. |
@@ -596,7 +794,10 @@ resultado pareciera una foto real.
 
 | Alternativa | Por qué no |
 |---|---|
-| Reentrenar o ajustar el modelo | Requisito explícito: el modelo es definitivo. |
+| Mantener el Modelo S7 v4 (YOLOv8s, 6 clases) | Usaba un detector completo a 640 px solo para clasificar recortes y su clase `persona` competía con `persona_erguida`; v5 hace las dos tareas con dos redes que pesan 8.7 MB en total (v4: 22.5 MB). Sigue en la rama `expo`. |
+| Variantes `s` del Modelo v5 | postura-s sobreajusta (media 89.4 % frente a 94.3 %); escalera-s solo +2.5 puntos de mAP al doble de coste en CPU. |
+| MediaPipe Pose para pasamanos y distracción | Una persona por fotograma: con varias personas las señales iban a la caja equivocada. |
+| INT8 en todos los modelos de CPU | Postura no gana; esqueleto sin forma fiable de medir su precisión; escalera gana poco. Solo el COCO. |
 | ONNX de Real-ESRGAN con onnxruntime / `cv2.dnn` | El ONNX público tiene `scales` en el slot de `roi` del nodo `Resize` y se cuelga. |
 | ONNX → `onnx2torch` (versión anterior) | Funcionaba, pero ~460 ms/cuadro: el vivo con SR quedaba a ~2 fps. Reemplazado. |
 | RIFE (interpolación de cuadros) | Probado en semanas anteriores; no dio buenos resultados (commit `ea699eb`). Inventa cuadros intermedios, algo indeseable en un sistema de evidencia. |
@@ -607,7 +808,7 @@ resultado pareciera una foto real.
 | FP16 en YOLO | Medido peor en Turing (219 → 504 ms) y sin ganancia en otras GPUs. |
 | Mejorar la imagen **antes** de detectar en vivo | Cambia la distribución de entrada del detector en tiempo real y añade latencia; en vivo la SR es solo para visualizar. |
 | WebRTC / WebSockets | Más complejo; el JPEG crudo por HTTP ya da ~30 fps en red local. |
-| Rediseñar el frontend | Se mantuvo el mismo estilo; solo se quitaron las pestañas de subida y se añadieron Audio, Imagen y el botón de parada. |
+| Rediseñar el frontend | Se mantuvo el mismo estilo: se quitaron las pestañas de subida, se añadieron Audio, Imagen, la zona y el botón de parada, y los controles de la cámara se agruparon sin cambiar su comportamiento. |
 
 ---
 
@@ -658,30 +859,31 @@ por exigencia del documento de requisitos (ERS)** del curso. Detalle y evidencia
 
 ## 10. Cumplimiento de requisitos
 
-Resumen. El estado detallado de los 39 requisitos (incluidos RQF09–RQF11 y RQNF28 del avance), con su evidencia, está en la ERS: `docs/informe/ERS IEEE 830 - Sistema de prevención de caídas en escaleras.docx`.
+Resumen. El estado detallado de los 37 requisitos del módulo de vídeo (incluidos RQF11 y RQNF28 del avance), con su evidencia, está en la ERS: `docs/informe/ERS IEEE 830 - Sistema de prevención de caídas en escaleras.docx`. RQF09 (audio) y RQF10 (imagen) son de los módulos de otros equipos y se especifican en sus propios documentos.
 
 | Req. | Descripción | Estado |
 |---|---|---|
 | RQF01 | Captura continua de vídeo | **Cumple** — webcam del navegador y cámara IP |
-| RQF02 | 4 categorías de riesgo | **Cumple** — obstáculos (COCO), pasamanos, distracción, caída/desequilibrio |
-| RQF03 | Seguro vs riesgo | **Cumple** |
+| RQF02 | 4 categorías de riesgo | **Cumple** — obstáculos (COCO), pasamanos y distracción (esqueleto de cada persona), caída/desequilibrio (Modelo v5 + esqueleto) |
+| RQF03 | Seguro vs riesgo | **Cumple** — clasificador de postura + seguro por reglas del esqueleto |
 | RQF04 | Umbrales 75 % / 85 % | **Parcial** — configurables; la puerta de alerta usa 0.35 (§7) |
-| RQF05 | Seguimiento con oclusión 1 s | **Cumple** — tracker IoU propio |
+| RQF05 | Seguimiento con oclusión 1 s | **Cumple** — tracker IoU propio (cajas) y ByteTrack (esqueletos) |
 | RQF06 | Persistencia temporal | **Desviación consciente** — 1.2 s / 0.6 s (§7) |
 | RQF07 | Alertas con evidencia | **Cumple** — evidencia anotada y anonimizada |
 | RQF08 | Panel de supervisión | **Cumple** |
-| RQNF01 | ≥ 30 fps | **No cumple con varias personas** — motor completo con esqueletos: 23 fps con 4 personas (RTX 5070); la vista en vivo va a 27-28 fps (asíncrona) |
-| RQNF02 | Latencia < 500 ms | **Cumple** — respuesta 4–5 ms, motor 27 ms |
-| RQNF03 | GPU ≥ 6 GB | **Supera** — funciona en 4 GB (GTX 1650) con el perfil `baja_vram`; pico medido 0.32 GB |
+| RQNF01 | ≥ 30 fps | **Cumple con GPU** — motor completo: 40.6 fps con 4 personas en una GTX 1650 real y 34.8 fps con 15-20 personas en una RTX 5070. Sin GPU, 9–19 fps según el procesador (la vista en vivo sigue a su ritmo porque el análisis es asíncrono) |
+| RQNF02 | Latencia < 500 ms | **Cumple** — respuesta 4–5 ms, motor 25 ms de media (p95 66 ms) en GTX 1650 |
+| RQNF03 | GPU ≥ 6 GB | **Supera** — funciona en 4 GB (GTX 1650 real, 0.22 GB de pico) y también sin GPU (perfil `cpu`) |
+| RQNF28 | Ejecución en GTX 1650 (4 GB) | **Cumple** — medido en una GTX 1650 física (§4.4); la mejora Real-ESRGAN va a ~13 fps en esa tarjeta |
 | RQNF09 / RQNF26 | Estado operativo real | **Cumple** — `/api/health` |
-| RQNF10 | mAP@0.5 > 75 % | **Cumple** — val 0.776, test 0.768 |
+| RQNF10 | mAP@0.5 > 75 % | **Cumple** — Modelo v5: escalera mAP@0.5 0.802 en test; postura 94.3 % de acierto medio por clase |
 | RQNF12 | Resiliencia a iluminación | **Cumple** — augmentations HSV; SR limpia ruido |
 | RQNF13 | Reconexión automática | **Cumple** — navegador (5 reintentos) y RTSP |
 | RQNF14 | Protección de datos | **Cumple** — §8 |
 | RQNF15 / 16 / 18 | Integridad, auditoría, no repudio | **Auditoría cumple; integridad y no repudio parciales** — imagen + línea JSON escritas juntas, sin firma criptográfica |
 | RQNF19 | Autenticación | **Parcial** — token compartido (no hay usuarios/roles) |
 | RQNF20 | Arquitectura modular | **Cumple** — §4.1 |
-| RQNF21 / 24 | Configuración externa | **Cumple** — `configs/app.yaml` |
+| RQNF21 / 24 | Configuración externa | **Cumple** — `configs/app.yaml` y zona de escalera/pasamanos dibujada en el panel |
 | RQNF22 | Pruebas con vídeo pregrabado | **Retirado por pedido del cliente** — el sistema es solo en vivo; una cámara IP/RTSP puede reproducir un vídeo grabado por `/api/stream` |
 | RQNF23 | Diagnóstico | **Cumple** — `/api/health`, `tools/check_env.py`, logs |
 | RQNF25 | Escalable a multicámara | **Preparado** — servicios desacoplados; una cámara en V1 |
@@ -694,28 +896,34 @@ Resumen. El estado detallado de los 39 requisitos (incluidos RQF09–RQF11 y RQN
 ```
 Video-G-G/
 ├── README.md                  este documento
+├── instalar.bat · instalar.sh instalador con doble clic (Windows · Linux/WSL/macOS)
+├── .github/workflows/         pruebas automáticas (tests.yml) y releases (release.yml)
 ├── backend/                   servidor (Python)
 │   ├── __main__.py            entrada: python -m backend
 │   ├── app.py                 fábrica Flask: une capas y servicios
 │   ├── config.py              carga de configs/app.yaml (dataclasses)
-│   ├── hardware.py            detección de GPU y perfil baja_vram (GTX 1650)
-│   ├── api/                   rutas HTTP: analysis, alerts, system, auth
+│   ├── hardware.py            detección de GPU y perfiles normal / baja_vram / cpu
+│   ├── api/                   rutas HTTP: analysis, zone, alerts, system, auth
 │   ├── services/              inferencer (hilo CUDA), live_enhancer (SR), video_io, lifecycle
-│   ├── perception/            engine, detectors, pose, tracking, alerts, catalog
+│   ├── perception/            engine (planificador), detectors, accel (OpenVINO), zone,
+│   │   │                      tracking, alerts, catalog
+│   │   └── skeleton/          YOLOv8-Pose: estimador, filtros, cinemática, equilibrio,
+│   │                          reglas de postura, señales de pasamanos y distracción
 │   ├── enhancement/           Real-ESRGAN: archs + super_resolution
 │   ├── privacy/               anonimización de rostros
 │   └── rendering/             dibujo y codificación
 ├── modulos/                   módulos aparte (no tocan el vídeo)
 │   ├── audio/                 percepción acústica (repo brigitteve/percepcion)
 │   └── imagen/                análisis de imagen (repo AndreCastAst, rama s7-imagen)
-├── frontend/templates/        panel web
-├── configs/app.yaml           configuración de ejecución
+├── frontend/                  panel web (templates/) y kitsune (static/)
+├── configs/                   app.yaml · tracker_esqueletos.yaml · zona_local.json (local, no versionado)
 ├── models/                    pesos (ver models/README.md)
-├── requirements/              base · modulos · torch-cu128 · torch-cpu · dev
-├── scripts/                   setup.sh · run.sh · get_dataset.sh
-├── tools/                     download_models · check_env · render_architecture
-├── tests/                     unitarias + humo de la API
-├── training/                  scripts y configs con los que se entrenó (histórico)
+├── requirements/              base · modulos · accel (OpenVINO) · torch-cu128 · torch-cpu · dev
+├── scripts/                   setup.sh · run.sh · get_dataset.sh · instalar.ps1
+├── tools/                     install · launch · download_models · check_env · bench_engine ·
+│                              render_architecture · eval_morfologia_pose
+├── tests/                     unitarias, esqueletos, reglas de postura, zona y humo de la API
+├── training/                  entrenamiento del Modelo v5 (prepare_v5, train_v5) e histórico v3/v4
 ├── data/                      datos fuera del repo: dataset de Hugging Face y vídeos (ver data/README.md)
 └── docs/                      informe Word, requisitos, normativa, decisiones, diagramas
 ```
@@ -733,6 +941,7 @@ Video-G-G/
 | `/api/system/status` | GET | Si el sistema se está deteniendo |
 | `/api/stream` | GET | MJPEG de la cámara del servidor (`?cam=` índice o URL) |
 | `/api/cameras` | GET | Cámaras locales del servidor |
+| `/api/zona` | GET · POST · DELETE | Zona de escalera (polígono) y pasamanos (líneas), en coordenadas 0..1; se guarda en `configs/zona_local.json` |
 | `/api/alerts` | GET | Últimas 100 alertas con URL de evidencia |
 | `/api/alerta-imagen/<día>/<archivo>` | GET | Imagen de evidencia |
 | `/api/alertas.zip` | GET | ZIP con evidencias + registro |
@@ -754,11 +963,21 @@ Video-G-G/
 
 ```bash
 pip install -r requirements/dev.txt     # pytest
-python -m pytest                        # vídeo + esqueletos + módulos (74 pruebas)
+python -m pytest                        # vídeo + esqueletos + zona + módulos (109 pruebas)
 node --test modulos/audio/tests/audio-worklet.test.cjs   # worklet de audio (5)
 ```
 
-- `tests/test_units.py`: configuración, tracker, geometría de pose, persistencia, alertas, **perfil GTX 1650** y **parada ordenada** (sin GPU).
+**Pruebas automáticas en GitHub** (`.github/workflows/tests.yml`): en cada
+push a `expo` / `modelo-v5` / `main` y en cada pull request, GitHub instala el
+entorno (CPU), comprueba los paquetes con la lógica del instalador, descarga y
+verifica los modelos y ejecuta todas las pruebas, incluida la de humo con los
+modelos reales. El resultado aparece en el propio PR.
+
+Última ejecución local (27 de noviembre de 2026, GTX 1650): **109 de 109**.
+
+- `tests/test_units.py`: configuración, tracker, persistencia, alertas, objetos como MEDIO, cadencia de etapas vacías, **perfiles GTX 1650 y CPU** y **parada ordenada** (sin GPU).
+- `tests/test_posture_rules.py`: seguro de postura por reglas del esqueleto y su fusión con el modelo, con esqueletos sintéticos.
+- `tests/test_zone.py`: zona de escalera/pasamanos (validación, geometría, pasamanos real, API).
 - `tests/test_skeleton.py`: esqueletos sin GPU (estimador falso): filtro de confianza y oclusión, One Euro, saltos imposibles, ángulo del tronco, nadir, centro de masa con tobillos tapados, persona de pie, bajar deprisa (sin alerta), caída (una alerta), pasamanos tapando piernas, dos personas independientes, un solo criterio no alerta, fusión de la persona partida por el pasamanos.
 - `tests/test_api_smoke.py`: arranca la app completa con los modelos reales; prueba `/api/health` (perfil y módulos), que las rutas de subida **ya no existen**, `/api/frame` (con SR), el módulo Imagen y las rutas de alertas. Se salta si faltan los pesos.
 - `modulos/audio/tests/`: pruebas del grupo de audio (sesiones, PCM, cooldown, modelo ML con sus hashes y predicciones de referencia) y `test_integracion_panel.py` (alertas en el panel, ZIP, borrado, autenticación, vídeo respondiendo durante el audio, rechazo de vídeos, simulación, parada).
@@ -774,19 +993,21 @@ rama `semana-7` sobre la misma secuencia: salidas **idénticas** (ver
 
 | Recurso | Uso | Licencia / origen |
 |---|---|---|
-| [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics) | Detector y pesos COCO | AGPL-3.0 |
-| [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Pose y detección de rostros | Apache-2.0 |
+| [Ultralytics](https://github.com/ultralytics/ultralytics) YOLOv8 / YOLOv8-Pose / YOLO11 | COCO (personas y objetos), esqueletos y bases del Modelo v5 | AGPL-3.0 |
+| [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Detección de rostros (anonimización) | Apache-2.0 |
+| [uv](https://github.com/astral-sh/uv) (Astral) | Instalador: Python 3.12 y paquetes sin administrador | Apache-2.0 / MIT |
+| [OpenVINO](https://github.com/openvinotoolkit/openvino) | Aceleración en procesador (equipos sin GPU) | Apache-2.0 |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (X. Wang et al., ICCVW 2021) | Superresolución | BSD-3-Clause |
 | [brigitteve/percepcion](https://github.com/brigitteve/percepcion) | Módulo de audio (detector `final.py` + MLP de caídas) | grupo de audio del curso |
 | [AndreCastAst/Repo-video-imagen-audio @ s7-imagen](https://github.com/AndreCastAst/Repo-video-imagen-audio/tree/s7-imagen) | Módulo de imagen | grupo de imagen del curso |
 | [librosa](https://librosa.org) · [scikit-learn](https://scikit-learn.org) · noisereduce | Análisis acústico y MLP | ISC · BSD-3-Clause · MIT |
 | YOLO11n / YOLO11n-Pose (Ultralytics) | Módulo de imagen | AGPL-3.0 |
-| [Fall Detection Dataset](https://www.kaggle.com/datasets/uttejkumarkandagatla/fall-detection-dataset) | caído / sentado | Kaggle |
-| [Stairs](https://www.kaggle.com/datasets/samuelayman/stairs) | escalera | Kaggle |
-| [MOT15](https://www.kaggle.com/datasets/mdraselsarker/mot15-challenge-dataset) | persona | Kaggle |
-| [Le2i Fall Detection](https://github.com/YifeiYang210/Fall_Detection_dataset) | pérdida de equilibrio | uso académico |
-| [`andres31416/stairs_fallhuman`](https://huggingface.co/datasets/andres31416/stairs_fallhuman) | dataset unificado (fall, stairs, tracking), repositorio aparte | Hugging Face · `scripts/get_dataset.sh` |
-| Vídeos de escaleras UPAO | fine-tuning v4 | propios, no se distribuyen |
+| [Fall Detection Dataset](https://www.kaggle.com/datasets/uttejkumarkandagatla/fall-detection-dataset) | caído / sentado / erguido (postura v5) | Kaggle |
+| [Stairs](https://www.kaggle.com/datasets/samuelayman/stairs) | escalera (escalera v5) | Kaggle |
+| [MOT15](https://www.kaggle.com/datasets/mdraselsarker/mot15-challenge-dataset) | peatones → erguido (postura v5) | Kaggle |
+| [`andres31416/stairs_fallhuman`](https://huggingface.co/datasets/andres31416/stairs_fallhuman) | dataset unificado (fall, stairs, tracking) con el que se entrena el Modelo v5; repositorio aparte | Hugging Face · `scripts/get_dataset.sh` |
+| [Le2i Fall Detection](https://github.com/YifeiYang210/Fall_Detection_dataset) | pérdida de equilibrio (solo Modelo S7 v4, rama `expo`) | uso académico |
+| Vídeos de escaleras UPAO | fine-tuning del S7 v4 (rama `expo`) | propios, no se distribuyen |
 
 Los datasets pertenecen a sus autores y se usan solo con fines académicos.
 
@@ -794,9 +1015,10 @@ Los datasets pertenecen a sus autores y se usan solo con fines académicos.
 
 ## 15. Limitaciones conocidas
 
-- Las señales de pasamanos y distracción son **reglas sobre keypoints** calibradas con pocas escenas; no hay ground truth público para medirlas.
-- MediaPipe Pose describe **una persona por fotograma**; con varias personas, las señales de pose se asignan a la que mejor encaja.
-- El test del Modelo S7 v4 no contiene caídas reales; la confirmación de caída se apoya en la geometría de pose.
+- Las señales de pasamanos y distracción son **reglas sobre los puntos del esqueleto** calibradas con pocas escenas; no hay ground truth público para medirlas. Si no se dibuja el pasamanos en el panel, «sin pasamanos» es una aproximación (mano separada del cuerpo a la altura de la cintura).
+- El Modelo v5 se evaluó con fotos de stock y peatones de MOT15, no con la escalera real en vista diagonal; la confirmación de caída se apoya en el seguro del esqueleto y en la persistencia temporal.
+- `persona_desequilibrio` no tiene datos en el dataset: la pérdida de equilibrio la detecta solo el esqueleto, con umbrales probados en escenas sintéticas.
 - El servidor de Flask es de un solo proceso (adecuado para una cámara). Sin HTTPS no hay cifrado.
-- El perfil de GTX 1650 se validó en una RTX 5070 limitando la memoria a 3.6 GB y forzando FP32; los tiempos reales en una 1650 serán mayores (la vista en vivo sigue a 30 fps porque la detección es asíncrona).
+- En una GTX 1650 la mejora Real-ESRGAN tarda ~76 ms por cuadro: la imagen mejorada se renueva a ~13 fps (la vista normal y la detección no se ven afectadas). Las cifras de la GTX 1650 se midieron con una imagen de ejemplo repetida, no con la escalera real.
+- Sin GPU, el análisis va a 9–19 fps según el procesador; la primera vez tarda más en arrancar porque exporta los modelos a OpenVINO.
 - El audio se probó con señales sintéticas y el micrófono simulado del navegador; sus umbrales (de `final.py`) no están calibrados en una escalera real y sus índices no son probabilidades clínicas.
