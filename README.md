@@ -7,7 +7,7 @@ el celular y objetos abandonados en los escalones**. Incluye un panel web con la
 cámara en vivo y una opción de **mejora de calidad de vídeo (Real-ESRGAN x4)**
 que funciona de forma fluida en tiempo real.
 
-## 🚀 Instalar y usar (sin escribir comandos)
+## Instalar y usar (sin escribir comandos)
 
 ### Windows: doble clic y esperar
 
@@ -25,7 +25,7 @@ que funciona de forma fluida en tiempo real.
 
 **Ya está.** En el Escritorio aparece **«Sistema Escaleras»**: **doble clic** y
 el sistema arranca y abre el panel en el navegador. Para apagarlo, cierra esa
-ventana negra o pulsa **«⏻ Detener sistema»** en el panel.
+ventana negra o pulsa **«Detener sistema»** en el panel.
 
 Bueno saberlo:
 
@@ -59,9 +59,9 @@ vídeo). Junto a él hay dos **módulos aparte**, integrados desde los repositor
 de los otros grupos sin modificar el vídeo:
 
 - **`modulos/audio/`** — percepción acústica: pisadas, carrera, impacto de caída,
-  gritos / pedido de auxilio y clasificador ML de caídas (pestaña **🎙 Audio**).
+  gritos / pedido de auxilio y clasificador ML de caídas (pestaña **Audio**).
 - **`modulos/imagen/`** — análisis de fotografías y fotogramas con YOLO11 +
-  YOLO11-Pose, calidad óptica y preprocesamiento adaptativo (pestaña **🖼 Imagen**).
+  YOLO11-Pose, calidad óptica y preprocesamiento adaptativo (pestaña **Imagen**).
 
 Funciona en una **GTX 1650 (4 GB)**, medido en una tarjeta real (motor
 completo a ~41 fps con 4 personas, §4.4): el perfil `baja_vram` se activa
@@ -112,8 +112,8 @@ ordenada.
 | Funcionar en una **GTX 1650** | Perfil `baja_vram` automático: Real-ESRGAN en FP32, entrada de 320 px y esqueleto cada 3 fotogramas. Medido en una GTX 1650 real: motor a ~41 fps con 4 personas y **0.22 GB** de VRAM (§4.4, §4.5). |
 | Funcionar **sin tarjeta gráfica** | Perfil `cpu` automático: esqueleto ligero (YOLOv8n-Pose) y modelos exportados a **OpenVINO**, con el COCO en INT8 (§4.5). |
 | Instalar **sin escribir comandos** | `instalar.bat` / `instalar.sh` y acceso directo «Sistema Escaleras» (§2.0). |
-| Integrar el **audio** del grupo de audio | `modulos/audio/` + pestaña **🎙 Audio**: todas sus funciones activas (§4.6). |
-| Integrar el **módulo de imagen** | `modulos/imagen/` + pestaña **🖼 Imagen**, que reemplaza a la antigua pestaña Imagen (§4.6). |
+| Integrar el **audio** del grupo de audio | `modulos/audio/` + pestaña **Audio**: todas sus funciones activas (§4.6). |
+| Integrar el **módulo de imagen** | `modulos/imagen/` + pestaña **Imagen**, que reemplaza a la antigua pestaña Imagen (§4.6). |
 | Función interna para **parar el proyecto** | `Lifecycle.shutdown()`: botón «Detener sistema», `python -m backend --stop` o Ctrl+C (§3). |
 
 Además: **zona de escalera y pasamanos** dibujada en el panel, barra de
@@ -306,15 +306,15 @@ usar la **zona dibujada** para descartar a la gente que no está en la escalera.
 
 **Otras pestañas:**
 
-- **🎙 Audio** (módulo `modulos/audio`): micrófono en vivo con vúmetro y métricas (pisadas/s, factor de cresta, F0, pico RMS), sensibilidad alta/media/baja, pitido y notificaciones, demostración con la sesión simulada de `final.py` y análisis de un archivo **de audio**. Puede funcionar a la vez que la cámara.
-- **🖼 Imagen** (módulo `modulos/imagen`): fotografía o cámara; calidad óptica, preprocesamiento (adaptativo / original / CLAHE / gamma), personas y celulares (YOLO11n), articulaciones (YOLO11n-Pose) y el JSON completo. «Características del vídeo en vivo» lee el último fotograma del vídeo sin alterarlo.
+- **Audio** (módulo `modulos/audio`): micrófono en vivo con vúmetro y métricas (pisadas/s, factor de cresta, F0, pico RMS), sensibilidad alta/media/baja, pitido y notificaciones, demostración con la sesión simulada de `final.py` y análisis de un archivo **de audio**. Puede funcionar a la vez que la cámara.
+- **Imagen** (módulo `modulos/imagen`): fotografía o cámara; calidad óptica, preprocesamiento (adaptativo / original / CLAHE / gamma), personas y celulares (YOLO11n), articulaciones (YOLO11n-Pose) y el JSON completo. «Características del vídeo en vivo» lee el último fotograma del vídeo sin alterarlo.
 - **Clases:** leyenda de clases y su relación con los requisitos.
 
 **Detener el sistema** (función interna de parada, `backend/services/lifecycle.py`):
 
 | Cómo | Qué hace |
 |---|---|
-| Botón **«⏻ Detener sistema»** del panel | Pide confirmación en un diálogo propio (explica que mientras tanto no se vigila la escalera y cómo volver a encenderlo); al confirmar cierra en el navegador cámara, micrófono y cámara de Imagen y llama a `POST /api/system/stop` |
+| Botón **«Detener sistema»** del panel | Pide confirmación en un diálogo propio (explica que mientras tanto no se vigila la escalera y cómo volver a encenderlo); al confirmar cierra en el navegador cámara, micrófono y cámara de Imagen y llama a `POST /api/system/stop` |
 | `python -m backend --stop` | Pide la parada a un servidor en marcha (usa `PANEL_TOKEN` si está definido) |
 | Ctrl+C / `SIGTERM` | Misma parada ordenada desde la consola |
 

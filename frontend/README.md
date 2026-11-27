@@ -2,8 +2,8 @@
 
 Panel web servido por Flask (`backend/api/system.py` → `render_template`).
 
-- `templates/index.html` — panel: pestañas **Cámara en vivo**, **🎙 Audio**,
-  **🖼 Imagen** y **Clases**, y el botón **«⏻ Detener sistema»**.
+- `templates/index.html` — panel: pestañas **Cámara en vivo**, **Audio**,
+  **Imagen** y **Clases**, y el botón **«Detener sistema»**.
 - `templates/login.html` — acceso cuando se define `PANEL_TOKEN`.
 - `static/kitsune.png` — tira de 10 fotogramas (690×64 px) del kitsune que
   acompaña al diálogo de apagado.
@@ -41,7 +41,7 @@ columnas en escritorio, 2 en tableta y 1 en móvil):
 
 ## Apagado
 
-**«⏻ Detener sistema»** abre un diálogo propio del panel (no el `confirm()`
+**«Detener sistema»** abre un diálogo propio del panel (no el `confirm()`
 del navegador) que explica que se apaga todo, que mientras tanto no se vigila
 la escalera y cómo volver a encenderlo (acceso directo «Sistema Escaleras»).
 El foco empieza en **Cancelar**; Esc o un clic fuera cancelan y Tab no sale
