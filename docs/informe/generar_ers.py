@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Genera la Especificación de Requisitos de Software (ERS, IEEE 830) del
-sistema, con la estructura de la plantilla «Percepción v4 B.docx» y el
+sistema, con la estructura de la plantilla del curso «Percepción v4 B.docx»
+(sigue en la rama expo; en la raíz de esta rama la sustituye «Percepción
+v5.docx», copia de la ERS que genera este script) y el
 contenido real del proyecto.
 
     python docs/informe/generar_ers.py
